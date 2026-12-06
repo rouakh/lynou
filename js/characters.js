@@ -5,9 +5,9 @@ import { speak, onSpeaking } from './voice.js';
 import { speechify } from './mult/logic.js';
 
 export const CHARACTERS = {
-  nour: { name: { fr: 'Nour la chouette', ar: 'نور البومة' }, short: { fr: 'Nour', ar: 'نور' }, pitch: 1.15, rate: 0.95, female: true },
-  bip: { name: { fr: 'Bip le robot', ar: 'بيب الروبوت' }, short: { fr: 'Bip', ar: 'بيب' }, pitch: 0.85, rate: 0.95, female: false },
-  mimi: { name: { fr: 'Mimi la chatte', ar: 'ميمي القطّة' }, short: { fr: 'Mimi', ar: 'ميمي' }, pitch: 1.3, rate: 1.0, female: true }
+  nour: { name: { fr: 'Nour la chouette', ar: 'نُور الْبُومَةُ' }, short: { fr: 'Nour', ar: 'نُور' }, pitch: 1.15, rate: 0.95, female: true },
+  bip: { name: { fr: 'Bip le robot', ar: 'بِيب الرُّوبُوتُ' }, short: { fr: 'Bip', ar: 'بِيب' }, pitch: 0.85, rate: 0.95, female: false },
+  mimi: { name: { fr: 'Mimi la chatte', ar: 'مِيمِي الْقِطَّةُ' }, short: { fr: 'Mimi', ar: 'مِيمِي' }, pitch: 1.3, rate: 1.0, female: true }
 };
 
 export const charId = () => (CHARACTERS[S().child.character] ? S().child.character : 'nour');

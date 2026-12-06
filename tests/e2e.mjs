@@ -67,14 +67,14 @@ const go = async (h) => { await page.evaluate((x) => { location.hash = x; }, h);
 await page.goto(BASE);
 await page.waitForSelector('#obName');
 assert.equal(await page.evaluate(() => document.documentElement.dir), 'rtl');
-assert.match(await page.textContent('.bubble'), /أهلًا/);
+assert.match((await page.textContent('.bubble')).replace(/[\u064B-\u0652]/g, ''), /أهلا/);
 assert.ok(await page.locator('#btnLang').isHidden(), 'pas de bouton de langue pour l\'enfant');
 await shot('01-bienvenue');
 await page.fill('#obName', 'Lina');
 await page.locator('.charpick button[data-c="mimi"]').tap();
 await page.locator('#obGo').tap();
 await page.waitForSelector('.daily');
-assert.match(await page.textContent('.bubble'), /مرحبًا Lina/);
+assert.match((await page.textContent('.bubble')).replace(/[\u064B-\u0652]/g, ''), /مرحبا Lina/);
 await noOverflow('accueil');
 await shot('02-accueil');
 ok('Premier lancement en arabe (RTL) : prénom + choix du personnage, accueil affiché');
@@ -192,7 +192,8 @@ ok(`Français Unité 3 : ${lessonData.activities.length} activités jouées en e
 const TIME = await page.evaluate(async () => { const m = await import('/js/time.js'); return null; });
 const w12 = (h, m) => page.evaluate(async ([h, m]) => (await import('/js/time.js')).words12(h, m), [h, m]);
 const w24 = (h, m) => page.evaluate(async ([h, m]) => (await import('/js/time.js')).words24(h, m), [h, m]);
-const ENC_AR = /أحسنتِ|رائع|بطلة|ممتاز|عمل رائع|تتقدّمين|سرعة/, KO_AR = /بأس|حاولي|لننظر/;
+const ENC_AR = /أحسنت|رائع|بطلة|ممتاز|تتقدمين|سرعة/, KO_AR = /بأس|حاولي|لننظر/;
+const noTash = (x) => x.replace(/[\u064B-\u0652]/g, '');
 async function answerAny(type, it, src, wrong = false) {
   if (type === 'tri') {
     const k = wrong ? (it.bin + 1) % src.bins.length : it.bin;
@@ -260,7 +261,7 @@ async function playLesson(lid, shots = {}) {
         const wrong = i === 0 && ['tri', 'horloge', 'dakhil'].includes(a.type) && ai % 2 === 0;
         if (shots[ai] === i && !wrong) await shot(shots.prefix + ai + '-q');
         await answerAny(a.type, it, a, wrong);
-        const fb = await page.textContent('#gfb');
+        const fb = noTash(await page.textContent('#gfb'));
         assert.match(fb, wrong ? KO_AR : ENC_AR, `${a.title} q${i + 1} : ${fb}`);
         if (shots[ai] === i) await shot(shots.prefix + ai + (wrong ? '-erreur' : '-ok'));
         await page.locator('#nx').tap();
@@ -296,7 +297,7 @@ const E4 = await playLesson('eveil-t1-zaman-2', { prefix: '44-', 2: 0, 3: 1, 6: 
 const nAct = [E1, E2, E3, E4].reduce((s, l) => s + l.activities.length, 0);
 const miss = (await state()).missed;
 assert.ok(['eveil-t1-tanaqqul-1', 'eveil-t1-zaman-2'].every(k => (miss[k] || []).length > 0), 'erreurs gardées pour révision');
-await go('#/l/eveil-t1-zaman-2'); assert.match(await page.textContent('.daily'), /للمراجعة/); await shot('45-eveil-hub');
+await go('#/l/eveil-t1-zaman-2'); assert.match(noTash(await page.textContent('.daily')), /للمراجعة/); await shot('45-eveil-hub');
 await go('#/t/1/eveil'); assert.equal(await page.locator('a.tile').count(), 4); await shot('46-eveil-lecons');
 ok(`Éveil scientifique T1 : 4 leçons, ${nAct} activités jouées en entier en arabe (classer, intrus, horloges, etc.) ; erreurs gardées pour « للمراجعة »`);
 await setLang('fr'); await go('#/'); // le reste du parcours vérifie aussi la version française (réglable par le parent)
@@ -538,7 +539,7 @@ ok(`Progression conservée après fermeture : ${after.xp} étoiles, ${Object.key
 // ---------- 14. Arabe (RTL) ----------
 await setLang('ar'); await go('#/');
 assert.equal(await page.evaluate(() => document.documentElement.dir), 'rtl');
-assert.match(await page.textContent('.bubble'), /مرحبًا/);
+assert.match((await page.textContent('.bubble')).replace(/[\u064B-\u0652]/g, ''), /مرحبا/);
 await noOverflow('accueil AR');
 await shot('20-accueil-ar');
 await go('#/l/mult'); await noOverflow('hub AR'); await shot('21-hub-ar');

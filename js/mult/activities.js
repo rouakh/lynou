@@ -42,7 +42,7 @@ function fbHTML(a, b, ans) {
   const c = correction(a, b, ans, lang());
   if (c.type === 'correct') return `<div class="feedback ok">${eqs(c.msg)}</div>`;
   return `<div class="feedback ko"><div>${eqs(c.msg)}</div><div><b>${eqs(c.answer)}</b></div>
-    <div class="tip"><b>${lang() === 'ar' ? 'حيلة:' : 'Astuce :'}</b> ${eqs(c.tip)}</div>${miniDots(a, b)}</div>`;
+    <div class="tip"><b>${lang() === 'ar' ? 'حِيلَةٌ:' : 'Astuce :'}</b> ${eqs(c.tip)}</div>${miniDots(a, b)}</div>`;
 }
 const corrSpeech = (a, b, ans) => { const c = correction(a, b, ans, lang()); return c.type === 'correct' ? c.msg : [c.msg, c.answer, c.tip].join(' '); };
 
@@ -99,7 +99,7 @@ function decouvrir(el, ctx) {
     () => `<div style="display:grid;grid-template-columns:repeat(5,auto);gap:6px 10px;align-items:center;justify-items:center;direction:ltr" class="big-eq">
       <span class="g">3</span><span>×</span><span class="e">4</span><span>=</span><span class="r">12</span>
       <span class="label-tag" style="background:var(--orange)">${t('s3a')}</span><span></span><span class="label-tag" style="background:var(--blue)">${t('s3b')}</span><span></span><span class="label-tag" style="background:var(--green)">${t('s3c')}</span></div>
-      <p class="muted">${lang() === 'ar' ? 'نقرأ: 3 ضرب 4 يساوي 12' : 'On lit : « 3 fois 4 égale 12 »'}</p>`,
+      <p class="muted">${lang() === 'ar' ? 'نَقْرَأُ: 3 ضَرْب 4 يُسَاوِي 12' : 'On lit : « 3 fois 4 égale 12 »'}</p>`,
     () => `<div class="baskets" id="kb">${Array.from({ length: k }, () => basket(4, 0)).join('')}</div>
       <div class="big-eq" style="font-size:30px">${Array(k).fill('4').join(' + ')} = ${4 * k}</div>
       <div class="big-eq"><span class="g">${k}</span> × <span class="e">4</span> = <span class="r">${4 * k}</span></div>
@@ -201,7 +201,7 @@ function manipuler(el, ctx) {
   }
   function grid(box) {
     let r = 3, c = 4;
-    say(el, eqs(lang() === 'ar' ? 'غيّري عدد الأسطر والأعمدة، ثمّ المسي «عُدّي».' : 'Change les lignes et les colonnes, puis touche « Compter ».'), { m: 'happy' });
+    say(el, eqs(lang() === 'ar' ? 'غَيِّرِي عَدَدَ الْأَسْطُرِ وَالْأَعْمِدَةِ، ثُمَّ الْمِسِي «عُدِّي».' : 'Change les lignes et les colonnes, puis touche « Compter ».'), { m: 'happy' });
     function draw() {
       box.innerHTML = `<div class="stage stack">
         <div class="row" style="justify-content:space-between"><span><b>${t('rows')}</b></span><span class="row"><button class="btn ghost small" data-d="r-">−</button><b class="eq" style="font-size:24px">${r}</b><button class="btn ghost small" data-d="r+">+</button></span></div>
@@ -428,7 +428,7 @@ function eclair(el, ctx) {
   let iv = null, to = null;
   function intro() {
     const best = S().acts['mult:eclair']?.best || 0;
-    say(el, esc(lang() === 'ar' ? 'لديكِ 60 ثانية. أجيبي عن أكبر عدد ممكن من العمليّات!' : 'Tu as 60 secondes. Réponds à un maximum de calculs !'), { m: 'happy' });
+    say(el, esc(lang() === 'ar' ? 'لَدَيْكِ 60 ثَانِيَةً. أَجِيبِي عَنْ أَكْبَرِ عَدَدٍ مُمْكِنٍ مِنَ الْعَمَلِيَّاتِ!' : 'Tu as 60 secondes. Réponds à un maximum de calculs !'), { m: 'happy' });
     act.innerHTML = `<div class="stage stack center"><div class="big-q">60 s</div><p>${t('best')} : <b>${best}</b></p><button class="btn orange" id="go">${t('start')}</button></div>`;
     $('#go', act).onclick = play;
   }

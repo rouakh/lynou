@@ -146,18 +146,19 @@ test('leçons génériques : vérification des réponses', () => {
 
 import { words12, words24, readChoices, wordChoices, addMinutes, digital } from '../js/time.js';
 test('l\'heure en arabe', () => {
-  assert.equal(words12(8, 15), 'الثامنة والربع');
-  assert.equal(words12(9, 30), 'التاسعة والنصف');
-  assert.equal(words12(6, 45), 'السابعة إلا ربع');
-  assert.equal(words12(11, 45), 'الثانية عشرة إلا ربع');
-  assert.equal(words12(10, 20), 'العاشرة وعشرون دقيقة');
-  assert.equal(words24(18, 0), 'السادسة مساءً');
-  assert.equal(words24(13, 15), 'الواحدة والربع بعد الزوال');
-  assert.equal(words24(18, 45), 'السابعة إلا ربع مساءً');
-  assert.equal(words24(22, 20), 'العاشرة وعشرون دقيقة ليلًا');
-  assert.equal(words24(6, 30), 'السادسة والنصف صباحًا');
-  assert.equal(words24(12, 0), 'منتصف النهار');
-  assert.equal(words24(0, 0), 'منتصف الليل');
+  const strip = (x) => x.replace(/[\u064B-\u0652]/g, '');
+  assert.equal(strip(words12(8, 15)), strip('الثامنة والربع'));
+  assert.equal(strip(words12(9, 30)), strip('التاسعة والنصف'));
+  assert.equal(strip(words12(6, 45)), strip('السابعة إلا ربعا'));
+  assert.equal(strip(words12(11, 45)), strip('الثانية عشرة إلا ربعا'));
+  assert.equal(strip(words12(10, 20)), strip('العاشرة وعشرون دقيقة'));
+  assert.equal(strip(words24(18, 0)), strip('السادسة مساء'));
+  assert.equal(strip(words24(13, 15)), strip('الواحدة والربع بعد الزوال'));
+  assert.equal(strip(words24(18, 45)), strip('السابعة إلا ربعا مساء'));
+  assert.equal(strip(words24(22, 20)), strip('العاشرة وعشرون دقيقة ليلًا'));
+  assert.equal(strip(words24(6, 30)), strip('السادسة والنصف صباحًا'));
+  assert.equal(strip(words24(12, 0)), strip('منتصف النهار'));
+  assert.equal(strip(words24(0, 0)), strip('منتصف الليل'));
   assert.equal(digital(9, 5), '09:05');
   assert.deepEqual(addMinutes(19, 45, 15), { h: 20, m: 0 });
   assert.deepEqual(addMinutes(23, 50, 20), { h: 0, m: 10 });

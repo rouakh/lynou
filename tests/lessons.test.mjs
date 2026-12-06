@@ -22,7 +22,7 @@ for (const l of LESSONS.filter(l => l.kind === 'generic')) {
 }
 // durées de la leçon « الساعة » : on recalcule chaque réponse
 const z = LESSONS.find(l => l.id === 'eveil-t1-zaman-2');
-const durees = z.activities.find(a => a.title === 'أحسب التوقيت بعد مدّة').items;
+const durees = z.activities.find(a => a.type === 'horloge' && a.items[0].q).items;
 const check = [[9, 30, 120], [15, 40, 30], [19, 45, 15], [8, 15, 120], [13, 30, 30], [18, 15, 45], [10, 25, 20], [10, 20, 40]];
 durees.forEach((it, i) => { const [h, m, d] = check[i]; assert.deepEqual(addMinutes(h, m, d), { h: it.h, m: it.m }, it.q); });
 console.log(`OK — ${n} activités vérifiées dans ${LESSONS.filter(l => l.kind === 'generic').length} leçons`);

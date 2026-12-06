@@ -14,18 +14,18 @@ export const TRIMESTERS = [
 ];
 
 export const SUBJECTS = [
-  { id: 'math', fr: 'Mathématiques', ar: 'الرياضيات', color: '#2E6BE6', icon: 'math' },
-  { id: 'arabe', fr: 'Arabe', ar: 'العربية', color: '#E94B5F', icon: 'arabe' },
-  { id: 'francais', fr: 'Français', ar: 'الفرنسية', color: '#FF8A3D', icon: 'francais', lang: 'fr' },
-  { id: 'eveil', fr: 'Éveil scientifique', ar: 'الإيقاظ العلمي', color: '#22A45D', icon: 'eveil' },
-  { id: 'islam', fr: 'Éducation islamique', ar: 'التربية الإسلامية', color: '#7B5CE0', icon: 'islam' }
+  { id: 'math', fr: 'Mathématiques', ar: 'الرِّيَاضِيَّاتُ', color: '#2E6BE6', icon: 'math' },
+  { id: 'arabe', fr: 'Arabe', ar: 'الْعَرَبِيَّةُ', color: '#E94B5F', icon: 'arabe' },
+  { id: 'francais', fr: 'Français', ar: 'الْفَرَنْسِيَّةُ', color: '#FF8A3D', icon: 'francais', lang: 'fr' },
+  { id: 'eveil', fr: 'Éveil scientifique', ar: 'الْإِيقَاظُ الْعِلْمِيُّ', color: '#22A45D', icon: 'eveil' },
+  { id: 'islam', fr: 'Éducation islamique', ar: 'التَّرْبِيَةُ الْإِسْلَامِيَّةُ', color: '#7B5CE0', icon: 'islam' }
 ];
 
 export const LESSONS = [
   {
     id: 'mult', trimester: 2, subject: 'math', kind: 'module',
-    title: { fr: 'La multiplication de 0 à 10', ar: 'الضرب من 0 إلى 10' },
-    objectives: { fr: ['Comprendre le sens de la multiplication', 'Connaître les tables de 0 à 10', 'Calculer vite de tête'], ar: ['فهم معنى الضرب', 'حفظ جداول الضرب من 0 إلى 10', 'الحساب الذهنيّ بسرعة'] }
+    title: { fr: 'La multiplication de 0 à 10', ar: 'الضَّرْبُ مِنْ 0 إِلَى 10' },
+    objectives: { fr: ['Comprendre le sens de la multiplication', 'Connaître les tables de 0 à 10', 'Calculer vite de tête'], ar: ['فَهْمُ مَعْنَى الضَّرْبِ', 'حِفْظُ جَدَاوِلِ الضَّرْبِ مِنْ 0 إِلَى 10', 'الْحِسَابُ الذِّهْنِيُّ بِسُرْعَةٍ'] }
   },
   doubles,
   francaisU3,

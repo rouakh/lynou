@@ -62,27 +62,27 @@ const T = {
     tip7: '× 7 = × 5 plus × 2 : {x5} + {x2} = {p}.'
   },
   ar: {
-    added: 'انتبهي: لقد جمعتِ {a} + {b}. الضرب يعني {a} مجموعات، في كلّ مجموعة {b}.',
-    zero: 'مع الصفر تكون النتيجة دائمًا 0: مجموعات فارغة أو لا مجموعة، والنتيجة 0.',
-    one: 'الضرب في 1 لا يغيّر العدد.',
-    less: 'قريبة جدًّا! نسيتِ مجموعة واحدة.',
-    more: 'قريبة جدًّا! حسبتِ مجموعة زائدة.',
-    reversed: 'قلبتِ الرقمين: الجواب {p} وليس {ans}.',
-    close: 'قريبة! أعيدي العدّ بهدوء.',
-    other: 'ليس هذا هو الجواب، انظري جيّدًا.',
-    answer: 'الجواب الصحيح: {a} × {b} = {p}.',
-    good: 'نعم! {a} × {b} = {p}.',
-    tip0: 'أيّ عدد × 0 = 0: {x} × 0 = 0.',
-    tip1: 'أيّ عدد × 1 = العدد نفسه: {x} × 1 = {p}.',
-    tip10: '× 10: نكتب 0 على يمين العدد ← {x} × 10 = {p}.',
-    tip2: '× 2 هو الضِّعف: {x} + {x} = {p}.',
-    tip5: '× 5 هو نصف × 10: {x} × 10 = {x10}، ونصفه {p}.',
-    tip9: '× 9 = × 10 ناقص مرّة: {x10} − {x} = {p}.',
-    tip4: '× 4 هو ضعف الضعف: {x} ← {x2} ← {p}.',
-    tip3: '× 3 هو الضعف زائد مرّة: {x2} + {x} = {p}.',
-    tip8: '× 8: ضعف ثمّ ضعف ثمّ ضعف: {x} ← {x2} ← {x4} ← {p}.',
-    tip6: '× 6 = × 5 زائد مرّة: {x5} + {x} = {p}.',
-    tip7: '× 7 = × 5 زائد × 2: {x5} + {x2} = {p}.'
+    added: 'انْتَبِهِي: لَقَدْ جَمَعْتِ {a} + {b}. الضَّرْبُ يَعْنِي {a} مَجْمُوعَاتٍ، فِي كُلِّ مَجْمُوعَةٍ {b}.',
+    zero: 'مَعَ الصِّفْرِ تَكُونُ النَّتِيجَةُ دَائِمًا 0: مَجْمُوعَاتٌ فَارِغَةٌ أَوْ لَا مَجْمُوعَةَ، وَالنَّتِيجَةُ 0.',
+    one: 'الضَّرْبُ فِي 1 لَا يُغَيِّرُ الْعَدَدَ.',
+    less: 'قَرِيبَةٌ جِدًّا! نَسِيتِ مَجْمُوعَةً وَاحِدَةً.',
+    more: 'قَرِيبَةٌ جِدًّا! حَسَبْتِ مَجْمُوعَةً زَائِدَةً.',
+    reversed: 'قَلَبْتِ الرَّقْمَيْنِ: الْجَوَابُ {p} وَلَيْسَ {ans}.',
+    close: 'قَرِيبَةٌ! أَعِيدِي الْعَدَّ بِهُدُوءٍ.',
+    other: 'لَيْسَ هَذَا هُوَ الْجَوَابَ، انْظُرِي جَيِّدًا.',
+    answer: 'الْجَوَابُ الصَّحِيحُ: {a} × {b} = {p}.',
+    good: 'نَعَمْ! {a} × {b} = {p}.',
+    tip0: 'أَيُّ عَدَدٍ × 0 = 0: {x} × 0 = 0.',
+    tip1: 'أَيُّ عَدَدٍ × 1 = الْعَدَدُ نَفْسُهُ: {x} × 1 = {p}.',
+    tip10: '× 10: نَكْتُبُ 0 عَلَى يَمِينِ الْعَدَدِ ← {x} × 10 = {p}.',
+    tip2: '× 2 هُوَ الضِّعْفُ: {x} + {x} = {p}.',
+    tip5: '× 5 هُوَ نِصْفُ × 10: {x} × 10 = {x10}، وَنِصْفُهُ {p}.',
+    tip9: '× 9 = × 10 نَاقِصُ مَرَّةٍ: {x10} − {x} = {p}.',
+    tip4: '× 4 هُوَ ضِعْفُ الضِّعْفِ: {x} ← {x2} ← {p}.',
+    tip3: '× 3 هُوَ الضِّعْفُ زَائِدُ مَرَّةٍ: {x2} + {x} = {p}.',
+    tip8: '× 8: ضِعْفٌ ثُمَّ ضِعْفٌ ثُمَّ ضِعْفٌ: {x} ← {x2} ← {x4} ← {p}.',
+    tip6: '× 6 = × 5 زَائِدُ مَرَّةٍ: {x5} + {x} = {p}.',
+    tip7: '× 7 = × 5 زَائِدُ × 2: {x5} + {x2} = {p}.'
   }
 };
 
@@ -194,12 +194,12 @@ export function pickFact(tables, getFactFn, rnd = Math.random, avoid = null) {
 
 // --------- Histoires (dialogue avec le personnage) ---------
 export const STORIES = [
-  { fr: '{c} a {a} sacs. Dans chaque sac, il y a {b} billes. Combien de billes en tout ?', ar: 'عند {c} {a} أكياس، وفي كلّ كيس {b} كريات. كم كريةً في المجموع؟', obj: 'marble' },
-  { fr: 'Dans la classe, il y a {a} tables. Autour de chaque table, il y a {b} enfants. Combien d\'enfants en tout ?', ar: 'في القسم {a} طاولات، وحول كلّ طاولة {b} أطفال. كم طفلًا في القسم؟', obj: 'kid' },
-  { fr: 'Maman achète {a} boîtes. Dans chaque boîte, il y a {b} gâteaux. Combien de gâteaux en tout ?', ar: 'اشترت أمّي {a} علب، وفي كلّ علبة {b} حلويات. كم حلوى اشترت؟', obj: 'cake' },
-  { fr: 'Le jardinier plante {a} rangées de fleurs. Dans chaque rangée, il y a {b} fleurs. Combien de fleurs en tout ?', ar: 'زرع البستانيّ {a} صفوف من الأزهار، وفي كلّ صفّ {b} أزهار. كم زهرةً زرع؟', obj: 'flower' },
-  { fr: 'Il y a {a} étagères. Sur chaque étagère, il y a {b} livres. Combien de livres en tout ?', ar: 'هناك {a} رفوف، وعلى كلّ رفّ {b} كتب. كم كتابًا على الرفوف؟', obj: 'book' },
-  { fr: '{c} prépare {a} assiettes. Sur chaque assiette, elle pose {b} fraises. Combien de fraises en tout ?', ar: 'حضّرت {c} {a} صحون، ووضعت في كلّ صحن {b} حبّات فراولة. كم حبّةً في المجموع؟', obj: 'berry', female: true }
+  { fr: '{c} a {a} sacs. Dans chaque sac, il y a {b} billes. Combien de billes en tout ?', ar: 'عِنْدَ {c} {a} أَكْيَاسٍ، وَفِي كُلِّ كِيسٍ {b} كُرَيَّاتٍ. كَمْ كُرَيَّةً فِي الْمَجْمُوعِ؟', obj: 'marble' },
+  { fr: 'Dans la classe, il y a {a} tables. Autour de chaque table, il y a {b} enfants. Combien d\'enfants en tout ?', ar: 'فِي الْقِسْمِ {a} طَاوِلَاتٍ، وَحَوْلَ كُلِّ طَاوِلَةٍ {b} أَطْفَالٍ. كَمْ طِفْلًا فِي الْقِسْمِ؟', obj: 'kid' },
+  { fr: 'Maman achète {a} boîtes. Dans chaque boîte, il y a {b} gâteaux. Combien de gâteaux en tout ?', ar: 'اشْتَرَتْ أُمِّي {a} عُلَبٍ، وَفِي كُلِّ عُلْبَةٍ {b} حَلَوِيَّاتٍ. كَمْ حَلْوَى اشْتَرَتْ؟', obj: 'cake' },
+  { fr: 'Le jardinier plante {a} rangées de fleurs. Dans chaque rangée, il y a {b} fleurs. Combien de fleurs en tout ?', ar: 'زَرَعَ الْبُسْتَانِيُّ {a} صُفُوفٍ مِنَ الْأَزْهَارِ، وَفِي كُلِّ صَفٍّ {b} أَزْهَارٍ. كَمْ زَهْرَةً زَرَعَ؟', obj: 'flower' },
+  { fr: 'Il y a {a} étagères. Sur chaque étagère, il y a {b} livres. Combien de livres en tout ?', ar: 'هُنَاكَ {a} رُفُوفٍ، وَعَلَى كُلِّ رَفٍّ {b} كُتُبٍ. كَمْ كِتَابًا عَلَى الرُّفُوفِ؟', obj: 'book' },
+  { fr: '{c} prépare {a} assiettes. Sur chaque assiette, elle pose {b} fraises. Combien de fraises en tout ?', ar: 'حَضَّرَتْ {c} {a} صُحُونٍ، وَوَضَعَتْ فِي كُلِّ صَحْنٍ {b} حَبَّاتِ فَرَاوِلَةٍ. كَمْ حَبَّةً فِي الْمَجْمُوعِ؟', obj: 'berry', female: true }
 ];
 
 export function makeStory(i, rnd = Math.random) {

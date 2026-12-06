@@ -97,7 +97,7 @@ export function run(lesson, idx, el, ctx) {
     },
     vf(box, it, judge) {
       const s = L(it.s);
-      const T = lang() === 'ar' ? ['صحيح', 'خطأ'] : ['Vrai', 'Faux'];
+      const T = lang() === 'ar' ? ['صَحِيحٌ', 'خَطَأٌ'] : ['Vrai', 'Faux'];
       box.innerHTML = `${it.img ? pic(it.img) : ''}<p class="qtext">${eqs(s)}</p>
         <div class="choices txt"><button class="choice" data-v="1">${T[0]}</button><button class="choice" data-v="0">${T[1]}</button></div>`;
       say(el, esc(s), { m: 'happy' });

@@ -186,7 +186,7 @@ function multHub(lesson, parts) {
   const sel = s.settings.multTables;
   const weak = weakTables(s.facts);
   app.innerHTML = `<div class="stack">
-    ${heroHTML(esc(pick(lang() === 'ar' ? ['هيّا نلعب بالضرب!', 'اختاري جدولًا ثمّ لعبة.'] : ['On joue avec les multiplications ?', 'Choisis tes tables, puis un jeu !'])))}
+    ${heroHTML(esc(pick(lang() === 'ar' ? ['هَيَّا نَلْعَبُ بِالضَّرْبِ!', 'اخْتَارِي جَدْوَلًا ثُمَّ لُعْبَةً.'] : ['On joue avec les multiplications ?', 'Choisis tes tables, puis un jeu !'])))}
     <div class="card stack"><b>${t('chooseTables')}</b>
       <div class="chips" id="tables">${Array.from({ length: 11 }, (_, i) => `<button class="chip ${sel.includes(i) && !s.settings.weakOnly ? 'on' : ''}" data-t="${i}">${i}</button>`).join('')}
       ${weak.length ? `<button class="chip weak ${s.settings.weakOnly ? 'on' : ''}" data-t="weak">${t('weak')}</button>` : ''}</div>
@@ -200,7 +200,7 @@ function multHub(lesson, parts) {
     }).join('')}</div>
     <h3>${t('myProgress')}</h3>
     <div class="mastery">${Array.from({ length: 11 }, (_, i) => `<div class="m"><span>×${i}</span>${starsHTML(starsFor(tableMastery(s.facts, i)))}</div>`).join('')}</div>
-    <div class="card"><b>${lang() === 'ar' ? 'الأهداف' : 'Objectifs'}</b><ul style="margin:6px 0 0;padding-inline-start:22px">${(lesson.objectives[lang()] || []).map(o => `<li>${esc(o)}</li>`).join('')}</ul></div>
+    <div class="card"><b>${lang() === 'ar' ? 'الْأَهْدَافُ' : 'Objectifs'}</b><ul style="margin:6px 0 0;padding-inline-start:22px">${(lesson.objectives[lang()] || []).map(o => `<li>${esc(o)}</li>`).join('')}</ul></div>
   </div>`;
   bindHero(app);
   $('#tables').onclick = (e) => {
@@ -232,7 +232,7 @@ function genericHub(lesson, parts) {
       return `<a class="tile act ${st.done ? 'done' : ''}" href="#/l/${lesson.id}/${i}" style="text-decoration:none">
         <div class="ico" style="background:var(--teal)">${ICON[ic]}</div><b>${esc(L(a.title))}</b>${starsHTML(st.stars || 0)}</a>`;
     }).join('')}</div>
-    <div class="card"><b>${lang() === 'ar' ? 'الأهداف' : 'Objectifs'}</b><ul style="margin:6px 0 0;padding-inline-start:22px">${(lesson.objectives?.[lang()] || []).map(o => `<li>${esc(o)}</li>`).join('')}</ul></div>
+    <div class="card"><b>${lang() === 'ar' ? 'الْأَهْدَافُ' : 'Objectifs'}</b><ul style="margin:6px 0 0;padding-inline-start:22px">${(lesson.objectives?.[lang()] || []).map(o => `<li>${esc(o)}</li>`).join('')}</ul></div>
   </div>`;
   bindHero(app);
 }
