@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لينو – المراجعة</title>
+<meta name="theme-color" content="#2E6BE6">
+<meta name="description" content="Compagnon de révision ludique et vocal pour la 3e année primaire.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="لينو">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="bar" class="bar">
+  <button id="btnBack" class="icon-btn" aria-label="رجوع" hidden>
+    <svg viewBox="0 0 24 24" class="flip-rtl"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div id="barTitle" class="bar-title">لينو</div>
+  <div class="bar-right">
+    <span id="xp" class="xp" aria-label="étoiles"></span>
+    <button id="btnSound" class="icon-btn" aria-label="Son"></button>
+    <button id="btnLang" class="icon-btn lang" aria-label="اللغة" hidden>Fr</button>
+  </div>
+</header>
+<main id="app" class="app" aria-live="polite"></main>
+<div id="toast" class="toast" role="status"></div>
+<div id="modal" class="modal" hidden></div>
+<noscript>Active JavaScript pour utiliser Lynou.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

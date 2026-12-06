@@ -1,0 +1,34 @@
+// Service worker : permet d'ouvrir Lynou sans connexion.
+// Changer VERSION à chaque mise à jour pour que les appareils reçoivent la nouvelle version.
+const VERSION = 'lynou-1.3.0';
+const SHELL = [
+  './', './index.html', './manifest.webmanifest', './css/app.css',
+  './js/app.js', './js/store.js', './js/srs.js', './js/i18n.js', './js/voice.js', './js/characters.js', './js/ui.js',
+  './js/engine.js', './js/parent.js', './js/mult/logic.js', './js/mult/activities.js',
+  './data/curriculum.js', './data/lessons/math-t2-doubles.js', './data/lessons/francais-t1-unite3.js', './data/lessons/eveil-t1-tanaqqul-1.js', './data/lessons/eveil-t1-tanaqqul-2.js', './data/lessons/eveil-t1-zaman-1.js', './data/lessons/eveil-t1-zaman-2.js', './js/time.js',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+// Réseau d'abord (pour avoir les nouvelles leçons), sinon le cache.
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  const sameOrigin = url.origin === self.location.origin;
+  const isFont = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
+  if (!sameOrigin && !isFont) return;
+  e.respondWith(
+    fetch(req).then((res) => {
+      if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
+      return res;
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
+  );
+});

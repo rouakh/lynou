@@ -1,0 +1,28 @@
+// Vérifie toutes les leçons génériques : structure, réponses présentes, durées justes.
+import assert from 'node:assert/strict';
+import { LESSONS } from '../data/curriculum.js';
+import { addMinutes } from '../js/time.js';
+const TYPES = ['texte', 'qcm', 'vf', 'relier', 'paires', 'oral', 'ordre', 'tri', 'dakhil', 'horloge'];
+let n = 0;
+for (const l of LESSONS.filter(l => l.kind === 'generic')) {
+  assert.ok(l.id && l.trimester && l.subject && l.title, l.id);
+  l.activities.forEach((a, i) => {
+    const w = `${l.id} #${i} ${a.title}`;
+    assert.ok(TYPES.includes(a.type), w);
+    assert.ok(a.title, w);
+    if (a.type === 'qcm') a.items.forEach(it => { assert.ok(it.choices.map(String).includes(String(it.answer)), `${w}: ${it.q}`); assert.equal(new Set(it.choices).size, it.choices.length, `${w} doublon: ${it.q}`); });
+    if (a.type === 'vf') a.items.forEach(it => assert.equal(typeof it.v, 'boolean', w));
+    if (a.type === 'tri') a.items.forEach(it => assert.ok(Number.isInteger(it.bin) && it.bin >= 0 && it.bin < a.bins.length, `${w}: ${it.t}`));
+    if (a.type === 'dakhil') a.items.forEach(it => assert.ok(it.group.some(g => (g.t || g) === it.odd), `${w}: ${it.odd}`));
+    if (a.type === 'relier') { const r = a.pairs.map(p => JSON.stringify(p[1])); assert.equal(new Set(r).size, r.length, `${w}: doublon à droite`); }
+    if (a.type === 'horloge') a.items.forEach(it => assert.ok(['lire', 'regler', 'mots', 'numerique'].includes(it.mode) && it.h >= 0 && it.h < 24 && it.m % 5 === 0, w));
+    if (a.type === 'ordre') a.items.forEach(it => assert.ok(it.answers.length && it.words.length, w));
+    n++;
+  });
+}
+// durées de la leçon « الساعة » : on recalcule chaque réponse
+const z = LESSONS.find(l => l.id === 'eveil-t1-zaman-2');
+const durees = z.activities.find(a => a.title === 'أحسب التوقيت بعد مدّة').items;
+const check = [[9, 30, 120], [15, 40, 30], [19, 45, 15], [8, 15, 120], [13, 30, 30], [18, 15, 45], [10, 25, 20], [10, 20, 40]];
+durees.forEach((it, i) => { const [h, m, d] = check[i]; assert.deepEqual(addMinutes(h, m, d), { h: it.h, m: it.m }, it.q); });
+console.log(`OK — ${n} activités vérifiées dans ${LESSONS.filter(l => l.kind === 'generic').length} leçons`);

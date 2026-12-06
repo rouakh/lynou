@@ -1,0 +1,369 @@
+// Moteur de leçons « génériques » : une leçon n'est que des données.
+// Types : texte, qcm, vf, relier, paires, oral, ordre (+ révision automatique des erreurs).
+// Modèles : data/lessons/math-t2-doubles.js, data/lessons/francais-t1-unite3.js
+import { S, save, addXp, recordActivity } from './store.js';
+import { t, L, lang, pick } from './i18n.js';
+import { esc, $, $$, eqs, starsHTML, confetti, sfx, keypad, ICON, sleep } from './ui.js';
+import { heroHTML, bindHero, say, talk } from './characters.js';
+import { shuffle, parseSpokenNumber, speechify } from './mult/logic.js';
+import { listen, srSupported, stopSpeaking } from './voice.js';
+import { clockSVG, clockSetter, digitalSetter, digitalHTML, words12, words24, readChoices, wordChoices, h12 } from './time.js';
+import { dragDrop } from './ui.js';
+
+const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ًͯ-ْ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
+
+export function checkAnswer(expected, given) {
+  if (typeof expected === 'number') {
+    const vals = (Array.isArray(given) ? given : [given]).map(g => typeof g === 'number' ? g : parseSpokenNumber(g)).filter(v => v != null);
+    return vals.includes(expected);
+  }
+  const exp = (Array.isArray(expected) ? expected : [expected]).map(e => norm(L(e)));
+  return (Array.isArray(given) ? given : [given]).some(g => { const n = norm(g); return exp.some(e => n === e || (` ${n} `).includes(` ${e}`)); });
+}
+
+// Phrase remise dans l'ordre : comparaison sans majuscules ni ponctuation.
+export const checkSentence = (answers, built) => answers.some(a => norm(a) === norm(built));
+
+// Image d'un élément : emoji ou petit dessin SVG.
+export const isPic = (x) => x && typeof x === 'object' && x.img;
+const pic = (img, cls = 'pic') => `<span class="${cls}" aria-hidden="true">${img.trim().startsWith('<svg') ? img : esc(img)}</span>`;
+const cell = (x) => isPic(x) ? pic(x.img, 'pic sm') + `<span class="sr">${esc(x.label || '')}</span>` : esc(L(x));
+const plain = (x) => isPic(x) ? (x.label || '') : L(x);
+
+export const TYPE_ICON = { qcm: 'quiz', vf: 'quiz', relier: 'link', oral: 'mic', paires: 'cards', ordre: 'holes', texte: 'discover', revoir: 'repeat', tri: 'sort', dakhil: 'odd', horloge: 'clock' };
+export const SERIES = ['qcm', 'vf', 'oral', 'ordre', 'tri', 'dakhil', 'horloge'];
+
+export function missedOf(lessonId) { return (S().missed && S().missed[lessonId]) || []; }
+
+export function run(lesson, idx, el, ctx) {
+  const review = idx === 'r';
+  const a = review ? { type: 'revoir', title: t('toReview') } : lesson.activities[idx];
+  if (!a) { location.hash = '#/l/' + lesson.id; return null; }
+  let alive = true;
+  el.innerHTML = `<div class="stack">${heroHTML(esc(L(a.title)))}<div id="act" class="stack"></div></div>`;
+  bindHero(el);
+  const act = $('#act', el);
+  const recId = lesson.id + ':' + (review ? 'r' : idx);
+
+  const markItem = (key, ok) => {
+    S().missed = S().missed || {};
+    const m = (S().missed[lesson.id] = S().missed[lesson.id] || []);
+    const i = m.indexOf(key);
+    if (ok && i >= 0) m.splice(i, 1);
+    if (!ok && i < 0) m.push(key);
+    save();
+  };
+
+  const finish = (score, n) => {
+    const r = n ? score / n : 1;
+    const stars = r >= 0.9 ? 3 : r >= 0.7 ? 2 : 1;
+    if (!review) recordActivity(recId, stars);
+    addXp(5); save();
+    const left = missedOf(lesson.id).length;
+    act.innerHTML = `<div class="stage stack center"><h2>${t('finished')}</h2><div style="transform:scale(1.6);margin:8px 0">${starsHTML(stars)}</div>
+      ${n > 1 ? `<p style="font-weight:700">${esc(t('yourScore', { s: score, n }))}</p>` : ''}
+      <div class="row" style="justify-content:center"><button class="btn orange" id="again">${t('again')}</button>
+      ${left && !review ? `<a class="btn green" href="#/l/${esc(lesson.id)}/r" style="text-decoration:none">${esc(t('toReview'))} (${left})</a>` : ''}
+      <a class="btn ghost" href="#/l/${esc(lesson.id)}" style="text-decoration:none">${t('backToLesson')}</a></div></div>`;
+    $('#again', act).onclick = () => run(lesson, idx, el, ctx);
+    say(el, esc(stars === 3 ? t('perfect') : pick(t('enc'))), { m: 'cheer' });
+    confetti(); sfx('win'); ctx.checkBadges();
+  };
+
+  const fbBlock = (ok, explain, extra = '') => `<div class="feedback ${ok ? 'ok' : 'ko'}"><b>${ok ? esc(pick(t('enc'))) : esc(pick(t('encKo')))}</b>${extra}${explain ? `<div>${eqs(L(explain))}</div>` : ''}</div>`;
+  const speakFb = (ok, explain) => {
+    const head = ok ? pick(t('enc')) : pick(t('encKo'));
+    say(el, esc(head), { speakText: speechify(head + ' ' + L(explain || ''), lang()), m: ok ? 'cheer' : 'think' });
+  };
+
+  // ---------- Séries de questions ----------
+  const R = {
+    qcm(box, it, judge) {
+      const qText = L(it.q);
+      const opts = shuffle(it.choices.map(c => L(c)));
+      const blank = qText.includes('___');
+      box.innerHTML = `${it.img ? pic(it.img) : ''}<p class="qtext" id="qt">${blank ? esc(qText).replace('___', '<span class="blank">&nbsp;?&nbsp;</span>') : eqs(qText)}</p>
+        <div class="choices ${opts.some(o => o.length > 8) ? 'txt' : ''}">${opts.map((o, k) => `<button class="choice" data-k="${k}">${esc(o)}</button>`).join('')}</div>`;
+      say(el, esc(qText.replace('___', '…')), { speakText: qText.replace('___', '…'), m: 'happy' });
+      let done = false;
+      $('.choices', box).onclick = (e) => {
+        const b = e.target.closest('.choice'); if (!b || done) return; done = true;
+        const ok = opts[+b.dataset.k] === L(it.answer);
+        b.classList.add(ok ? 'ok' : 'ko');
+        if (!ok) $$('.choice', box).forEach((x, k) => { if (opts[k] === L(it.answer)) x.classList.add('ok'); });
+        if (blank) { const s = $('.blank', box); s.textContent = L(it.answer); s.classList.add('filled'); }
+        judge(ok, it.explain);
+      };
+    },
+    vf(box, it, judge) {
+      const s = L(it.s);
+      const T = lang() === 'ar' ? ['صحيح', 'خطأ'] : ['Vrai', 'Faux'];
+      box.innerHTML = `${it.img ? pic(it.img) : ''}<p class="qtext">${eqs(s)}</p>
+        <div class="choices txt"><button class="choice" data-v="1">${T[0]}</button><button class="choice" data-v="0">${T[1]}</button></div>`;
+      say(el, esc(s), { m: 'happy' });
+      let done = false;
+      $('.choices', box).onclick = (e) => {
+        const b = e.target.closest('.choice'); if (!b || done) return; done = true;
+        const ok = (b.dataset.v === '1') === !!it.v;
+        b.classList.add(ok ? 'ok' : 'ko');
+        if (!ok) $$('.choice', box).forEach(x => { if ((x.dataset.v === '1') === !!it.v) x.classList.add('ok'); });
+        judge(ok, it.explain);
+      };
+    },
+    oral(box, it, judge) {
+      const numeric = typeof it.answer === 'number';
+      box.innerHTML = `${it.img ? pic(it.img) : ''}<p class="qtext">${eqs(L(it.q))}</p>
+        ${srSupported() ? `<button class="mic" id="mic">${ICON.mic}</button><div class="heard" id="heard">${t('micTap')}</div>` : `<p class="muted center">${t('micUnsupported')}</p>`}
+        <div id="kp"></div>`;
+      say(el, eqs(L(it.q)), { m: 'happy' });
+      let done = false;
+      const go = (given, shown) => {
+        if (done) return; done = true;
+        judge(checkAnswer(it.answer, given), it.explain, shown ? `<div class="small">${esc(t('heard', { t: shown }))}</div>` : '');
+      };
+      if (numeric) keypad($('#kp', box), { onSubmit: (v) => go(v), max: 4 });
+      else {
+        $('#kp', box).innerHTML = `<div class="row"><input id="ti" autocomplete="off" autocapitalize="off" style="flex:1;border:2px solid var(--line);border-radius:14px;padding:10px;min-height:48px" placeholder="${esc(t('typeAnswer'))}"><button class="btn small" id="tok">OK</button></div>`;
+        const send = () => { const v = $('#ti', box).value.trim(); if (v) go(v); };
+        $('#tok', box).onclick = send;
+        $('#ti', box).onkeydown = (e) => { if (e.key === 'Enter') send(); };
+      }
+      const mic = $('#mic', box);
+      if (mic) mic.onclick = async () => {
+        if (mic.classList.contains('on') || done) return;
+        mic.classList.add('on'); $('#heard', box).textContent = t('listening');
+        const r = await listen(lang());
+        mic.classList.remove('on');
+        if (!r.ok) { $('#heard', box).textContent = (r.error === 'not-allowed' || r.error === 'service-not-allowed') ? t('micDenied') : t('notUnderstood'); return; }
+        $('#heard', box).textContent = t('heard', { t: r.texts[0] });
+        go(r.texts, r.texts[0]);
+      };
+    },
+    ordre(box, it, judge) {
+      const words = shuffle(it.words.map((w, i) => ({ w: L(w), i })));
+      const placed = [];
+      box.innerHTML = `${it.img ? pic(it.img) : ''}<p class="muted center">${esc(t('sentenceHelp'))}</p>
+        <div class="sentence" id="sent" aria-live="polite"></div>
+        <div class="chips wordbank" id="bank">${words.map(x => `<button class="wchip" data-i="${x.i}">${esc(x.w)}</button>`).join('')}</div>
+        <div class="row" style="justify-content:center"><button class="btn ghost small" id="clr">${esc(t('clear'))}</button><button class="btn green" id="chk" disabled>${t('check')}</button></div>`;
+      if (!R._said) { R._said = true; say(el, esc(t('sentenceHelp')), { m: 'happy' }); }
+      const sent = $('#sent', box), bank = $('#bank', box);
+      const sync = () => {
+        sent.innerHTML = placed.map((i, k) => `<button class="wchip on" data-k="${k}">${esc(L(it.words[i]))}</button>`).join('') || '&nbsp;';
+        $$('.wchip', bank).forEach(b => b.classList.toggle('used', placed.includes(+b.dataset.i)));
+        $('#chk', box).disabled = placed.length !== it.words.length;
+      };
+      bank.onclick = (e) => { const b = e.target.closest('.wchip'); if (!b || b.classList.contains('used')) return; placed.push(+b.dataset.i); sfx('tap'); sync(); };
+      sent.onclick = (e) => { const b = e.target.closest('.wchip'); if (!b) return; placed.splice(+b.dataset.k, 1); sfx('tap'); sync(); };
+      $('#clr', box).onclick = () => { placed.length = 0; sync(); };
+      $('#chk', box).onclick = () => {
+        const built = placed.map(i => L(it.words[i])).join(' ');
+        const ok = checkSentence(it.answers, built);
+        $$('button', box).forEach(b => { b.disabled = true; });
+        sent.classList.add(ok ? 'good' : 'bad');
+        judge(ok, ok ? it.answers[0] : '', ok ? '' : `<div>${esc(t('goodSentence'))} <b>${esc(it.answers[0])}</b></div>`, it.answers[0]);
+      };
+      sync();
+    }
+  };
+
+  // Classer : la carte va dans la bonne boîte (toucher la boîte ou glisser la carte).
+  R.tri = function (box, it, judge, src) {
+    const bins = src.bins.map(b => L(b));
+    const good = typeof it.bin === 'number' ? it.bin : bins.indexOf(L(it.bin));
+    box.innerHTML = `${src.q ? `<p class="qtext">${esc(L(src.q))}</p>` : ''}
+      <div class="tricard" tabindex="0">${it.img ? pic(it.img) : ''}<b>${esc(L(it.t))}</b></div>
+      <div class="bins ${bins.length > 3 ? 'many' : ''}">${bins.map((b, k) => `<button class="bin" data-k="${k}">${esc(b)}</button>`).join('')}</div>`;
+    say(el, esc(L(it.t)), { m: 'happy' });
+    let done = false;
+    const choose = (k) => {
+      if (done) return; done = true;
+      const ok = k === good;
+      const bs = $$('.bin', box);
+      bs[k].classList.add(ok ? 'ok' : 'ko'); if (!ok) bs[good].classList.add('ok');
+      $('.tricard', box).classList.add(ok ? 'good' : 'bad');
+      judge(ok, it.explain || `${L(it.t)} ← ${bins[good]}`);
+    };
+    $('.bins', box).onclick = (e) => { const b = e.target.closest('.bin'); if (b) choose(+b.dataset.k); };
+    dragDrop(box, { itemSel: '.tricard', targetSel: '.bin', onDrop: (c, b) => choose(+b.dataset.k) });
+  };
+
+  // L'intrus : toucher l'élément qui ne va pas avec les autres.
+  R.dakhil = function (box, it, judge) {
+    const group = it.group.map(g => (typeof g === 'string' ? { t: g } : g));
+    const odd = typeof it.odd === 'number' ? it.odd : group.findIndex(g => L(g.t) === L(it.odd));
+    const order = shuffle(group.map((g, i) => i));
+    const head = L(it.q) || t('pickOdd');
+    box.innerHTML = `<p class="qtext">${esc(head)}</p><p class="muted center">${esc(t('pickOddHelp'))}</p>
+      <div class="oddgrid">${order.map(i => `<button class="oddc" data-i="${i}">${group[i].img ? pic(group[i].img, 'pic sm') : ''}<span>${esc(L(group[i].t))}</span></button>`).join('')}</div>`;
+    say(el, esc(head + '. ' + t('pickOddHelp')), { m: 'happy' });
+    let done = false;
+    $('.oddgrid', box).onclick = (e) => {
+      const b = e.target.closest('.oddc'); if (!b || done) return; done = true;
+      const ok = +b.dataset.i === odd;
+      b.classList.add(ok ? 'ok' : 'ko');
+      $$('.oddc', box).forEach(x => { if (+x.dataset.i === odd) x.classList.add('struck'); });
+      judge(ok, it.explain);
+    };
+  };
+
+  // Horloges : lire (aiguilles), régler les aiguilles, régler l'horloge à cases, lire l'heure numérique.
+  R.horloge = function (box, it, judge) {
+    const labels = { hours: t('hoursLbl'), minutes: t('minutesLbl') };
+    const mode = it.mode || 'lire';
+    const H = it.h, M = it.m || 0;
+    const answer12 = words12(H, M), answer24 = words24(H, M);
+    const showRight = () => `<div class="row" style="justify-content:center;gap:16px">${clockSVG(H, M, { size: 110 })}${mode === 'numerique' || mode === 'mots' ? digitalHTML(H, M) : ''}</div>`;
+    if (mode === 'lire' || mode === 'mots') {
+      const ch = mode === 'lire' ? readChoices(H, M) : wordChoices(H, M);
+      const right = mode === 'lire' ? answer12 : answer24;
+      const head = L(it.q) || (mode === 'lire' ? t('clockRead') : t('digiRead'));
+      box.innerHTML = `<p class="qtext">${esc(head)}</p><div class="center">${mode === 'lire' ? clockSVG(H, M, { size: 210 }) : digitalHTML(H, M)}</div>
+        <div class="choices txt">${ch.map((c, k) => `<button class="choice" data-k="${k}">${esc(c)}</button>`).join('')}</div>`;
+      say(el, esc(head), { m: 'happy' });
+      let done = false;
+      $('.choices', box).onclick = (e) => {
+        const b = e.target.closest('.choice'); if (!b || done) return; done = true;
+        const ok = ch[+b.dataset.k] === right;
+        b.classList.add(ok ? 'ok' : 'ko');
+        if (!ok) $$('.choice', box).forEach((x, k) => { if (ch[k] === right) x.classList.add('ok'); });
+        judge(ok, it.explain || right);
+      };
+      return;
+    }
+    const head = L(it.q) || (mode === 'regler' ? t('clockSet', { w: answer12 }) : t('digiSet', { w: answer24 }));
+    box.innerHTML = `<p class="qtext">${esc(head)}</p><p class="muted center">${esc(mode === 'regler' ? t('clockSetHelp') : t('digiSetHelp'))}</p>
+      <div id="setter" class="center"></div><button class="btn green wide" id="chk">${t('check')}</button>`;
+    say(el, esc(head), { m: 'happy' });
+    const setter = mode === 'regler' ? clockSetter($('#setter', box), { h: 12, m: 0, labels }) : digitalSetter($('#setter', box), { h: 12, m: 0, labels });
+    $('#chk', box).onclick = () => {
+      const v = setter.get();
+      const ok = mode === 'regler' ? (h12(v.h) === h12(H) && v.m === M) : (v.h === H && v.m === M);
+      $('#chk', box).disabled = true;
+      $$('button', $('#setter', box)).forEach(b => { b.disabled = true; });
+      judge(ok, it.explain || (mode === 'regler' ? answer12 : answer24), ok ? '' : `<div>${esc(t('goodTime'))}</div>${showRight()}`);
+    };
+  };
+
+  function series(list) {
+    let i = 0, score = 0;
+    const step = () => {
+      if (!alive) return;
+      if (!list.length) { act.innerHTML = `<div class="stage center"><p>${esc(t('perfect'))}</p><a class="btn" href="#/l/${esc(lesson.id)}" style="text-decoration:none">${t('backToLesson')}</a></div>`; return; }
+      if (i >= list.length) return finish(score, list.length);
+      const q = list[i];
+      act.innerHTML = `<div class="score"><span>${t('question', { i: i + 1, n: list.length })}</span></div><div class="stage stack" id="box" data-key="${q.key}"></div><div id="gfb"></div>`;
+      R[q.type]($('#box', act), q.it, (ok, explain, extra = '', readMe) => {
+        if (ok) score++;
+        markItem(q.key, ok);
+        sfx(ok ? 'ok' : 'ko');
+        $('#gfb', act).innerHTML = fbBlock(ok, explain, extra) + `<button class="btn ${ok ? 'green' : ''} wide" id="nx" style="margin-top:10px">${t('next')}</button>`;
+        if (readMe) { const head = ok ? pick(t('enc')) : pick(t('encKo')); say(el, esc(head), { speakText: head + ' ' + readMe, m: ok ? 'cheer' : 'think' }); }
+        else speakFb(ok, explain);
+        $('#nx', act).onclick = () => { i++; step(); };
+        $('#nx', act).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }, q.src);
+    };
+    step();
+  }
+
+  // ---------- Relier (par manches de 4) ----------
+  function relier(pairs) {
+    const all = pairs.map((p, i) => ({ i, l: p[0], r: p[1] }));
+    const size = all.length > 5 ? 4 : all.length;
+    const rounds = [];
+    for (let k = 0; k < all.length; k += size) rounds.push(all.slice(k, k + size));
+    if (rounds.length > 1 && rounds[rounds.length - 1].length === 1) rounds[rounds.length - 2].push(rounds.pop()[0]);
+    let ri = 0, errors = 0;
+    say(el, esc(t('linkHelpGen')), { m: 'happy' });
+    const round = () => {
+      if (!alive) return;
+      if (ri >= rounds.length) return finish(Math.max(0, all.length - errors), all.length);
+      const left = shuffle(rounds[ri]), right = shuffle(rounds[ri]);
+      let sel = null, found = 0;
+      act.innerHTML = `${rounds.length > 1 ? `<div class="score"><span>${ri + 1} / ${rounds.length}</span></div>` : ''}
+        <div class="stage"><div class="link-wrap gen">
+        <div class="link-col">${left.map(p => `<button class="lk ${isPic(p.l) ? 'haspic' : ''}" data-side="L" data-i="${p.i}">${cell(p.l)}</button>`).join('')}</div>
+        <div class="link-col">${right.map(p => `<button class="lk ${isPic(p.r) ? 'haspic' : ''}" data-side="R" data-i="${p.i}">${cell(p.r)}</button>`).join('')}</div></div></div><div id="gfb"></div>`;
+      $('.link-wrap', act).onclick = (e) => {
+        const b = e.target.closest('.lk'); if (!b || b.disabled) return;
+        if (b.dataset.side === 'L' && !isPic(all[+b.dataset.i].l)) talk(el.querySelector('.hero'), plain(all[+b.dataset.i].l));
+        if (!sel || sel.dataset.side === b.dataset.side) { if (sel) sel.classList.remove('sel'); sel = b; b.classList.add('sel'); sfx('tap'); return; }
+        const A = sel; sel.classList.remove('sel'); sel = null;
+        if (A.dataset.i === b.dataset.i) {
+          A.classList.add('done'); b.classList.add('done'); A.disabled = b.disabled = true; found++; sfx('ok');
+          $('#gfb', act).innerHTML = '';
+          if (found === left.length) { ri++; setTimeout(round, 700); }
+        } else {
+          errors++; sfx('ko');
+          [A, b].forEach(x => { x.classList.remove('ko'); void x.offsetWidth; x.classList.add('ko'); setTimeout(() => x.classList.remove('ko'), 600); });
+          $('#gfb', act).innerHTML = fbBlock(false, null);
+        }
+      };
+    };
+    round();
+  }
+
+  // ---------- Jeu des paires (mot ↔ image) ----------
+  function paires(pairs) {
+    const cards = shuffle(pairs.flatMap((p, i) => [{ id: i, x: p[0] }, { id: i, x: p[1] }]));
+    let open = [], moves = 0, found = 0, lock = false;
+    say(el, esc(t('pairsHelpWord')), { m: 'happy' });
+    act.innerHTML = `<div class="score"><span>${t('moves')} : <span id="mv">0</span></span></div>
+      <div class="memo gen">${cards.map((c, i) => `<button class="mcard" data-i="${i}" data-p="${c.id}"><span class="b">${ICON.star(true)}</span><span class="f">${isPic(c.x) ? pic(c.x.img, 'pic sm') : esc(L(c.x))}</span></button>`).join('')}</div>`;
+    $('.memo', act).onclick = (e) => {
+      const btn = e.target.closest('.mcard'); if (!btn || lock || btn.classList.contains('open') || btn.classList.contains('found')) return;
+      btn.classList.add('open'); sfx('tap'); open.push(btn);
+      const c = cards[+btn.dataset.i];
+      if (!isPic(c.x)) talk(el.querySelector('.hero'), L(c.x));
+      if (open.length < 2) return;
+      moves++; $('#mv', act).textContent = moves;
+      const [x, y] = open.map(o => cards[+o.dataset.i]);
+      if (x.id === y.id) {
+        open.forEach(o => { o.classList.remove('open'); o.classList.add('found'); }); open = []; found++; sfx('ok');
+        const word = L(pairs[x.id][0]);
+        say(el, esc(word), { m: 'happy' });
+        if (found === pairs.length) setTimeout(() => alive && finish(moves <= pairs.length + 3 ? pairs.length : moves <= pairs.length * 2 + 1 ? Math.ceil(pairs.length * 0.75) : 1, pairs.length), 900);
+      } else { lock = true; setTimeout(() => { open.forEach(o => o.classList.remove('open')); open = []; lock = false; }, 1000); }
+    };
+  }
+
+  // ---------- Lecture d'un texte (lu par le personnage) ----------
+  function texte(a) {
+    const sentences = L(a.text).match(/[^.!?؟]+[.!?؟]+/g)?.map(s => s.trim()) || [L(a.text)];
+    say(el, esc(t('readHelp')), { m: 'happy', speakNow: false });
+    act.innerHTML = `<div class="stage stack"><div class="readtext" id="rt">${sentences.map((s, k) => `<button class="sent" data-k="${k}">${esc(s)}</button>`).join(' ')}</div>
+      <div class="row" style="justify-content:center"><button class="btn orange" id="all">${ICON.play} ${esc(t('readAll'))}</button><button class="btn green" id="done">${esc(t('iRead'))}</button></div></div>`;
+    const hl = (k) => $$('.sent', act).forEach((b, j) => b.classList.toggle('hl', j === k));
+    let token = 0;
+    const readFrom = async (k, only) => {
+      const my = ++token;
+      for (let j = k; j < sentences.length; j++) {
+        if (!alive || my !== token) return;
+        hl(j);
+        await talk(el.querySelector('.hero'), sentences[j]);
+        if (only) break;
+        await sleep(250);
+      }
+      if (my === token) hl(-1);
+    };
+    $('#rt', act).onclick = (e) => { const b = e.target.closest('.sent'); if (b) readFrom(+b.dataset.k, true); };
+    $('#all', act).onclick = () => readFrom(0, false);
+    $('#done', act).onclick = () => { token++; stopSpeaking(); finish(1, 1); };
+  }
+
+  if (SERIES.includes(a.type)) {
+    const list = a.items.map((it, i) => ({ type: a.type, it, key: idx + ':' + i, src: a }));
+    series(a.type === 'ordre' ? list : shuffle(list));
+  } else if (a.type === 'revoir') {
+    const list = missedOf(lesson.id).map(k => {
+      const [ai, ii] = k.split(':').map(Number);
+      const src = lesson.activities[ai];
+      return src && src.items && src.items[ii] && R[src.type] ? { type: src.type, it: src.items[ii], key: k, src } : null;
+    }).filter(Boolean);
+    series(shuffle(list));
+  } else if (a.type === 'relier') relier(a.pairs);
+  else if (a.type === 'paires') paires(a.pairs);
+  else if (a.type === 'texte') texte(a);
+  return () => { alive = false; };
+}
