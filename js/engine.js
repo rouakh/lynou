@@ -368,15 +368,15 @@ export function run(lesson, idx, el, ctx) {
       return toks.map(({ tok, n }) => {
         const part = res ? res.words.slice(p, p + n) : [];
         p += n;
-        const cls = !res || !n ? '' : part.every(x => x.ok) ? 'good' : 'bad';
+        const counted = part.filter(x => x.counts);
+        const cls = !res || !counted.length ? '' : counted.every(x => x.ok) ? 'good' : 'bad';
         return `<button class="rw ${cls}" data-w="${esc(tok)}">${esc(tok)}</button>`;
       }).join(' ');
     };
     const draw = (state, res, msg = '') => {
       box.innerHTML = `<div class="coachhead">${ICON.mic}<b>${esc(t('rdTitle'))}</b><span class="muted small">${esc(t('rdPhrase', { n: cur + 1, t: sentences.length }))}</span></div>
         <div class="coachsent ${state === 'rec' ? 'rec' : ''}" id="cs">${sentHTML(res)}</div>
-        ${res ? `<p class="center" style="font-weight:800;margin:0">${esc(t('rdScore', { ok: res.ok, t: res.total }))}</p>` : ''}
-        ${msg ? `<div class="feedback ${res && res.ok === res.total ? 'ok' : 'ko'}" id="rdmsg"><b>${esc(msg)}</b></div>` : ''}
+        ${msg ? `<div class="feedback ${res && res.ok >= res.total * 0.5 ? 'ok' : 'ko'}" id="rdmsg"><b>${esc(msg)}</b></div>` : ''}
         <div class="row" style="justify-content:center">
           ${state === 'rec' ? `<button class="btn red big" id="rdStop">⏹ ${esc(t('rdStop'))}</button>`
           : `<button class="btn ghost" id="rdModel">${ICON.play} ${esc(t('rdModel'))}</button>
@@ -418,10 +418,11 @@ export function run(lesson, idx, el, ctx) {
       if (!r.texts.length) { draw('done', null, t('rdNothing')); say(el, esc(t('rdNothing')), { m: 'think' }); return; }
       const res = readScore(sentences[cur], r.texts, lg);
       const ratio = res.total ? res.ok / res.total : 0;
-      const msg = ratio === 1 ? t('rdGreat') : ratio >= 0.6 ? t('rdAlmost') : t('rdRetry');
+      // Débutante : on félicite dès 80 % des mots, on encourage dès 50 %.
+      const msg = ratio >= 0.8 ? t('rdGreat') : ratio >= 0.5 ? t('rdAlmost') : t('rdRetry');
       draw('done', res, msg);
-      say(el, esc(msg), { m: ratio === 1 ? 'cheer' : 'think' });
-      if (ratio === 1) { sfx('ok'); addXp(2); save(); } else sfx('ko');
+      say(el, esc(msg), { m: ratio >= 0.5 ? 'cheer' : 'think' });
+      if (ratio >= 0.8) { sfx('ok'); addXp(2); save(); } else if (ratio >= 0.5) sfx('ok'); else sfx('ko');
     }
     function show(k) {
       if (ctl) { ctl.cancel(); ctl = null; }

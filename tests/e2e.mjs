@@ -144,15 +144,14 @@ for (const ai of [AI('Je lis : le matin de Lola'), AI('Je lis : le matin d\'Elys
     await shot('31b-lecture-micro');
     await page.locator('#rdStop').tap(); await page.waitForSelector('#rdmsg');
     assert.deepEqual(await page.$$eval('#cs .rw.bad', els => els.map(e => e.textContent)), ['réveil']);
-    assert.match(await page.textContent('#coach'), /Mots bien lus : 5 \/ 6/);
-    assert.match(await page.textContent('#rdmsg'), /Presque/);
+    assert.match(await page.textContent('#rdmsg'), /C'est bien/);
     assert.equal(await page.locator('#rdMine').count(), 1, 'bouton « Ma voix » après l\'enregistrement');
     await shot('31c-lecture-correction');
     await page.locator('#cs .rw.bad').tap(); await page.waitForTimeout(150);
     assert.equal((await page.evaluate(() => window.__spoken.slice(-1)[0])).text, 'réveil');
     const played = await page.evaluate(async () => { const b = document.querySelector('#rdMine'); let ok = false; const P = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { ok = this.src.startsWith('blob:'); return P.call(this); }; b.click(); HTMLMediaElement.prototype.play = P; return ok; });
     assert.ok(played, 'la voix enregistrée est rejouée');
-    await page.evaluate(() => { window.__nextSpeech = 'à sept heures le réveil sonne'; });
+    await page.evaluate(() => { window.__nextSpeech = 'a 7 heure le reveille sonne'; });
     await page.locator('#rdRec').tap(); await page.waitForSelector('#rdStop'); await page.waitForTimeout(300);
     await page.locator('#rdStop').tap(); await page.waitForSelector('#rdmsg');
     assert.match(await page.textContent('#rdmsg'), /Bravo/); assert.equal(await page.locator('#cs .rw.bad').count(), 0);
@@ -169,7 +168,7 @@ for (const ai of [AI('Je lis : le matin de Lola'), AI('Je lis : le matin d\'Elys
     await go(`#/l/${LID}`); await page.waitForTimeout(200);
     assert.equal(await page.evaluate(() => window.__liveTracks()), 0, 'micro libéré en quittant');
     await go(`#/l/${LID}/${ai}`);
-    ok('Lecture à voix haute : enregistrement, mot mal lu en rouge (réveil), mot réécouté, voix rejouée, « Bravo » si tout est juste, « rien entendu », micro coupé en quittant');
+    ok('Lecture à voix haute : enregistrement, mot non reconnu en orange (réveil), correction souple (« 7 heure le reveille » accepté), mot réécouté, voix rejouée, « Bravo » si tout est juste, « rien entendu », micro coupé en quittant');
   }
   await page.locator('#done').tap(); await page.waitForSelector('#again');
 }

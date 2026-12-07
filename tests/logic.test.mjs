@@ -168,17 +168,22 @@ test('l\'heure en arabe', () => {
     const w = wordChoices(h, m); assert.ok(w.includes(words24(h, m)) && new Set(w).size === 4, `${h}:${m} ${w}`);
   }
 });
-test('lecture à voix haute : comparaison mot par mot', () => {
+test('lecture à voix haute : correction souple pour une débutante', () => {
   const s = 'À sept heures, le réveil sonne.';
-  assert.equal(readScore(s, ['a 7 heures le réveil sonne']).ok, 6);
+  assert.deepEqual([readScore(s, ['a 7 heures le réveil sonne']).ok, readScore(s, ['a 7 heures le réveil sonne']).total], [4, 4], 'petits mots (à, le) non comptés');
   const r = readScore(s, ['à sept heures le soleil sonne']);
-  assert.equal(r.ok, 5); assert.equal(r.words.find(w => !w.ok).w, 'reveil');
+  assert.equal(r.ok, 3); assert.deepEqual(r.words.filter(w => w.counts && !w.ok).map(w => w.w), ['reveil']);
   assert.equal(readScore(s, []).ok, 0);
-  assert.equal(readScore(s, ['heures sonne', 'a sept heures le reveil sonne']).ok, 6, 'meilleure variante gardée');
-  assert.equal(readScore('Lina aime le jeu.', ['lina aime le jeux']).ok, 4, 'pluriel toléré');
-  assert.equal(readScore('Elle s\'habille dans sa chambre.', ['elle s habille dans sa chambre']).ok, 6);
+  assert.equal(readScore(s, ['heures sonne', 'a sept heures le reveil sonne']).ok, 4, 'toutes les variantes comptent');
+  assert.equal(readScore(s, ['a sept heure le', 'reveille sonne']).ok, 4, 'phrase reçue en morceaux, mots un peu déformés');
+  const lola = readScore('Lola fait sa toilette dans la salle de bains.', ['lola fé sa toilettes dans la sale de bain']);
+  assert.equal(lola.ok, lola.total, 'fé = fait, sale = salle, bain = bains');
+  assert.equal(readScore('Elle s\'habille dans sa chambre.', ['elle sabille dans sa chambre']).ok, 3);
+  assert.equal(readScore('Lina aime le jeu.', ['lina aime le jeux']).ok, 3, 'pluriel toléré');
+  assert.equal(readScore('Lola va à l\'école en voiture.', ['lola va a lecole en voiture']).ok, 4);
+  assert.ok(readScore('Le chat dort.', ['le chien court']).ok < 2, 'les vrais mots différents restent signalés');
   assert.deepEqual(displayWords('Je lis : me, le.').map(x => x.n), [1, 1, 0, 1, 1]);
-  assert.equal(readScore('يَتَنَقَّلُ الْحَيَوَانُ بَحْثًا عَنِ الْقُوتِ.', ['يتنقل الحيوان بحثا عن القوت'], 'ar').ok, 5);
+  assert.equal(readScore('يَتَنَقَّلُ الْحَيَوَانُ بَحْثًا عَنِ الْقُوتِ.', ['يتنقل حيوان بحثا عن القوت'], 'ar').ok, 4);
 });
 test('leçons : données cohérentes', async () => {});
 console.log(`OK — ${n} groupes de tests réussis`);

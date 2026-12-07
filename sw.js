@@ -1,6 +1,6 @@
 // Service worker : permet d'ouvrir Lynou sans connexion.
 // Changer VERSION à chaque mise à jour pour que les appareils reçoivent la nouvelle version.
-const VERSION = 'lynou-1.6.0';
+const VERSION = 'lynou-1.6.1';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/store.js', './js/srs.js', './js/i18n.js', './js/voice.js', './js/characters.js', './js/ui.js',
