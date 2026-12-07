@@ -230,14 +230,18 @@ async function answerAny(type, it, src, wrong = false) {
   } else if (type === 'oral') {
     await page.evaluate((w) => { window.__nextSpeech = w; }, wrong ? 'مرحبا' : it.answer[0]);
     await page.locator('#mic').tap();
+  } else if (type === 'ordre') {
+    let order = orderOf(it); if (wrong) order = [...order].reverse();
+    for (const k of order) await page.locator(`#bank .wchip[data-i="${k}"]:not(.used)`).first().tap();
+    await page.locator('#chk').tap();
   }
   await page.waitForSelector('#nx');
 }
-async function playLesson(lid, shots = {}) {
+async function playLesson(lid, shots = {}, { fr = false } = {}) {
   const L = await page.evaluate(async (id) => (await import('/data/curriculum.js')).LESSONS.find(x => x.id === id), lid);
   await go(`#/l/${lid}`);
   assert.equal(await page.locator('.path .act').count(), L.activities.length, lid);
-  assert.equal(await page.evaluate(() => document.documentElement.dir), 'rtl');
+  assert.equal(await page.evaluate(() => document.documentElement.dir), fr ? 'ltr' : 'rtl');
   for (let ai = 0; ai < L.activities.length; ai++) {
     const a = L.activities[ai];
     await go(`#/l/${lid}/${ai}`);
@@ -262,7 +266,7 @@ async function playLesson(lid, shots = {}) {
         if (shots[ai] === i && !wrong) await shot(shots.prefix + ai + '-q');
         await answerAny(a.type, it, a, wrong);
         const fb = noTash(await page.textContent('#gfb'));
-        assert.match(fb, wrong ? KO_AR : ENC_AR, `${a.title} q${i + 1} : ${fb}`);
+        assert.match(fb, wrong ? (fr ? KO : KO_AR) : (fr ? ENC : ENC_AR), `${a.title} q${i + 1} : ${fb}`);
         if (shots[ai] === i) await shot(shots.prefix + ai + (wrong ? '-erreur' : '-ok'));
         await page.locator('#nx').tap();
       }
@@ -300,6 +304,11 @@ assert.ok(['eveil-t1-tanaqqul-1', 'eveil-t1-zaman-2'].every(k => (miss[k] || [])
 await go('#/l/eveil-t1-zaman-2'); assert.match(noTash(await page.textContent('.daily')), /للمراجعة/); await shot('45-eveil-hub');
 await go('#/t/1/eveil'); assert.equal(await page.locator('a.tile').count(), 4); await shot('46-eveil-lecons');
 ok(`Éveil scientifique T1 : 4 leçons, ${nAct} activités jouées en entier en arabe (classer, intrus, horloges, etc.) ; erreurs gardées pour « للمراجعة »`);
+const F1 = await playLesson('francais-t1-unite3-sons', { prefix: '47-', 1: 0, 2: 0, 3: 0, 4: 0, 6: 0 }, { fr: true });
+const F2 = await playLesson('francais-t1-unite3-corps-fruits', { prefix: '48-', 3: 3, 5: 0, 6: 0 }, { fr: true });
+{ const sp = await page.evaluate(() => window.__spoken.slice(-1)[0]); assert.match(sp.lang, /^fr/); }
+await go('#/t/1/francais'); assert.equal(await page.locator('a.tile').count(), 3); await shot('49-francais-lecons');
+ok(`Français T1 : 2 nouvelles leçons (sons e/eu, corps et fruits), ${F1.activities.length + F2.activities.length} activités jouées en entier en français`);
 await setLang('fr'); await go('#/'); // le reste du parcours vérifie aussi la version française (réglable par le parent)
 
 // ---------- 2. Trimestres et matières ----------

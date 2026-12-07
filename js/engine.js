@@ -84,7 +84,7 @@ export function run(lesson, idx, el, ctx) {
       const blank = qText.includes('___');
       box.innerHTML = `${it.img ? pic(it.img) : ''}<p class="qtext" id="qt">${blank ? esc(qText).replace('___', '<span class="blank">&nbsp;?&nbsp;</span>') : eqs(qText)}</p>
         <div class="choices ${opts.some(o => o.length > 8) ? 'txt' : ''}">${opts.map((o, k) => `<button class="choice" data-k="${k}">${esc(o)}</button>`).join('')}</div>`;
-      say(el, esc(qText.replace('___', '…')), { speakText: qText.replace('___', '…'), m: 'happy' });
+      say(el, esc(qText.replace('___', '…')), { speakText: it.say ? L(it.say) : qText.replace('___', '…'), m: 'happy' });
       let done = false;
       $('.choices', box).onclick = (e) => {
         const b = e.target.closest('.choice'); if (!b || done) return; done = true;
