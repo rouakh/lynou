@@ -9,6 +9,7 @@ import { shuffle, parseSpokenNumber, speechify } from './mult/logic.js';
 import { listen, srSupported, stopSpeaking } from './voice.js';
 import { clockSVG, clockSetter, digitalSetter, digitalHTML, words12, words24, readChoices, wordChoices, h12 } from './time.js';
 import { dragDrop } from './ui.js';
+import { startReading, score as readScore, displayWords, canRecord, canCheck } from './reading.js';
 
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ًͯ-ْ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
 
@@ -39,7 +40,7 @@ export function run(lesson, idx, el, ctx) {
   const review = idx === 'r';
   const a = review ? { type: 'revoir', title: t('toReview') } : lesson.activities[idx];
   if (!a) { location.hash = '#/l/' + lesson.id; return null; }
-  let alive = true;
+  let alive = true, coachRef = null;
   el.innerHTML = `<div class="stack">${heroHTML(esc(L(a.title)))}<div id="act" class="stack"></div></div>`;
   bindHero(el);
   const act = $('#act', el);
@@ -347,9 +348,88 @@ export function run(lesson, idx, el, ctx) {
       }
       if (my === token) hl(-1);
     };
-    $('#rt', act).onclick = (e) => { const b = e.target.closest('.sent'); if (b) readFrom(+b.dataset.k, true); };
+    $('#rt', act).onclick = (e) => { const b = e.target.closest('.sent'); if (b) { coach.show(+b.dataset.k); readFrom(+b.dataset.k, true); } };
     $('#all', act).onclick = () => readFrom(0, false);
-    $('#done', act).onclick = () => { token++; stopSpeaking(); finish(1, 1); };
+    $('#done', act).onclick = () => { token++; stopSpeaking(); coach.cancel(); finish(1, 1); };
+    const coach = coachRef = readingCoach(sentences, $('.stage', act), () => { token++; });
+  }
+
+  // ---------- Je lis à voix haute : enregistrement, réécoute, vérification mot par mot ----------
+  function readingCoach(sentences, stage, stopTalk) {
+    const lg = lang();
+    const box = document.createElement('div');
+    box.className = 'coach'; box.id = 'coach';
+    stage.insertBefore(box, stage.lastElementChild); // avant « Tout écouter / J'ai lu le texte »
+    let cur = 0, ctl = null, url = null, audio = null, busy = false, dead = false;
+    const free = () => { if (url) { try { URL.revokeObjectURL(url); } catch (e) {} url = null; } };
+    const sentHTML = (res) => {
+      const toks = displayWords(sentences[cur], lg);
+      let p = 0;
+      return toks.map(({ tok, n }) => {
+        const part = res ? res.words.slice(p, p + n) : [];
+        p += n;
+        const cls = !res || !n ? '' : part.every(x => x.ok) ? 'good' : 'bad';
+        return `<button class="rw ${cls}" data-w="${esc(tok)}">${esc(tok)}</button>`;
+      }).join(' ');
+    };
+    const draw = (state, res, msg = '') => {
+      box.innerHTML = `<div class="coachhead">${ICON.mic}<b>${esc(t('rdTitle'))}</b><span class="muted small">${esc(t('rdPhrase', { n: cur + 1, t: sentences.length }))}</span></div>
+        <div class="coachsent ${state === 'rec' ? 'rec' : ''}" id="cs">${sentHTML(res)}</div>
+        ${res ? `<p class="center" style="font-weight:800;margin:0">${esc(t('rdScore', { ok: res.ok, t: res.total }))}</p>` : ''}
+        ${msg ? `<div class="feedback ${res && res.ok === res.total ? 'ok' : 'ko'}" id="rdmsg"><b>${esc(msg)}</b></div>` : ''}
+        <div class="row" style="justify-content:center">
+          ${state === 'rec' ? `<button class="btn red big" id="rdStop">⏹ ${esc(t('rdStop'))}</button>`
+          : `<button class="btn ghost" id="rdModel">${ICON.play} ${esc(t('rdModel'))}</button>
+             <button class="btn green" id="rdRec">${ICON.mic} ${esc(res || state === 'done' ? t('rdAgain') : t('rdRec'))}</button>
+             ${url ? `<button class="btn orange" id="rdMine">${ICON.play} ${esc(t('rdMine'))}</button>` : ''}
+             ${cur < sentences.length - 1 ? `<button class="btn ghost" id="rdNext">${esc(t('rdNext'))} ➜</button>` : ''}`}
+        </div>
+        ${state === 'rec' ? `<p class="center muted small">${esc(t('rdListening'))}</p>` : state === 'idle' ? `<p class="center muted small">${esc(t('rdHelp'))}</p>` : ''}`;
+      const on = (id, f) => { const b = $('#' + id, box); if (b) b.onclick = f; };
+      on('rdModel', () => { stopTalk(); talk(el.querySelector('.hero'), sentences[cur]); });
+      on('rdRec', record);
+      on('rdStop', stopRec);
+      on('rdMine', () => { stopTalk(); stopSpeaking(); try { audio && audio.pause(); } catch (e) {} audio = new Audio(url); audio.play().catch(() => {}); });
+      on('rdNext', () => show(cur + 1));
+      $('#cs', box).onclick = (e) => { const w = e.target.closest('.rw'); if (w && state !== 'rec') { stopTalk(); talk(el.querySelector('.hero'), w.dataset.w); } };
+    };
+    async function record() {
+      if (busy) return; busy = true;
+      stopTalk(); stopSpeaking(); try { audio && audio.pause(); } catch (e) {}
+      free();
+      if (!canRecord() && !canCheck()) { busy = false; draw('done', null, t('rdNoMic')); return; }
+      draw('rec');
+      const c = await startReading(lg);
+      busy = false;
+      if (dead || !alive) { c.cancel(); return; }
+      ctl = c;
+    }
+    async function stopRec() {
+      if (!ctl || busy) return; busy = true;
+      const c = ctl; ctl = null;
+      const r = await c.stop();
+      busy = false;
+      if (!alive) return;
+      url = r.url;
+      if (r.recError === 'denied' && !r.texts.length) { draw('done', null, t('rdNoMic')); return; }
+      if (!c.canCheck || (!r.texts.length && ['not-allowed', 'service-not-allowed', 'audio-capture', 'start', 'network'].includes(r.error))) {
+        draw('done', null, url ? t('rdNoCheck') : t('rdNoMic')); say(el, esc(url ? t('rdNoCheck') : t('rdNoMic')), { m: 'think' }); return;
+      }
+      if (!r.texts.length) { draw('done', null, t('rdNothing')); say(el, esc(t('rdNothing')), { m: 'think' }); return; }
+      const res = readScore(sentences[cur], r.texts, lg);
+      const ratio = res.total ? res.ok / res.total : 0;
+      const msg = ratio === 1 ? t('rdGreat') : ratio >= 0.6 ? t('rdAlmost') : t('rdRetry');
+      draw('done', res, msg);
+      say(el, esc(msg), { m: ratio === 1 ? 'cheer' : 'think' });
+      if (ratio === 1) { sfx('ok'); addXp(2); save(); } else sfx('ko');
+    }
+    function show(k) {
+      if (ctl) { ctl.cancel(); ctl = null; }
+      try { audio && audio.pause(); } catch (e) {}
+      free(); cur = Math.max(0, Math.min(sentences.length - 1, k)); draw('idle');
+    }
+    show(0);
+    return { show: (k) => { if (!ctl) show(k); }, cancel: () => { dead = true; if (ctl) ctl.cancel(); ctl = null; try { audio && audio.pause(); } catch (e) {} free(); } };
   }
 
   if (SERIES.includes(a.type)) {
@@ -365,5 +445,5 @@ export function run(lesson, idx, el, ctx) {
   } else if (a.type === 'relier') relier(a.pairs);
   else if (a.type === 'paires') paires(a.pairs);
   else if (a.type === 'texte') texte(a);
-  return () => { alive = false; };
+  return () => { alive = false; if (coachRef) coachRef.cancel(); };
 }

@@ -22,7 +22,7 @@ function frWord(n) {
 const log = [];
 const ok = (m) => { log.push('✔ ' + m); console.log('✔ ' + m); };
 
-const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR' });
 await context.addInitScript(() => {
   window.__spoken = [];
@@ -36,6 +36,10 @@ await context.addInitScript(() => {
     stop() {} abort() {}
   }
   window.SpeechRecognition = FakeSR; window.webkitSpeechRecognition = FakeSR;
+  const live = new Set();
+  const gum = navigator.mediaDevices && navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  if (gum) navigator.mediaDevices.getUserMedia = async (c) => { const st = await gum(c); st.getTracks().forEach(tr => { live.add(tr); const S = tr.stop.bind(tr); tr.stop = () => { live.delete(tr); S(); }; }); return st; };
+  window.__liveTracks = () => live.size;
 });
 const page = await context.newPage();
 const errors = [];
@@ -131,6 +135,42 @@ for (const ai of [AI('Je lis : le matin de Lola'), AI('Je lis : le matin d\'Elys
   assert.equal(sp.text, lessonData.activities[ai].text.split(/(?<=\.)\s/)[0]); assert.match(sp.lang, /^fr/);
   await page.locator('#all').tap(); await page.waitForTimeout(800);
   if (ai === 3) await shot('31-u3-lecture');
+  if (ai === AI('Je lis : le matin de Lola')) {
+    // Je lis à voix haute : enregistrement, vérification, réécoute
+    const sents = lessonData.activities[ai].text.split(/(?<=\.)\s/);
+    assert.match(await page.textContent('#coach'), /Phrase 1 \/ 6/);
+    await page.evaluate(() => { window.__nextSpeech = 'à sept heures le soleil sonne'; });
+    await page.locator('#rdRec').tap(); await page.waitForSelector('#rdStop'); await page.waitForTimeout(400);
+    await shot('31b-lecture-micro');
+    await page.locator('#rdStop').tap(); await page.waitForSelector('#rdmsg');
+    assert.deepEqual(await page.$$eval('#cs .rw.bad', els => els.map(e => e.textContent)), ['réveil']);
+    assert.match(await page.textContent('#coach'), /Mots bien lus : 5 \/ 6/);
+    assert.match(await page.textContent('#rdmsg'), /Presque/);
+    assert.equal(await page.locator('#rdMine').count(), 1, 'bouton « Ma voix » après l\'enregistrement');
+    await shot('31c-lecture-correction');
+    await page.locator('#cs .rw.bad').tap(); await page.waitForTimeout(150);
+    assert.equal((await page.evaluate(() => window.__spoken.slice(-1)[0])).text, 'réveil');
+    const played = await page.evaluate(async () => { const b = document.querySelector('#rdMine'); let ok = false; const P = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { ok = this.src.startsWith('blob:'); return P.call(this); }; b.click(); HTMLMediaElement.prototype.play = P; return ok; });
+    assert.ok(played, 'la voix enregistrée est rejouée');
+    await page.evaluate(() => { window.__nextSpeech = 'à sept heures le réveil sonne'; });
+    await page.locator('#rdRec').tap(); await page.waitForSelector('#rdStop'); await page.waitForTimeout(300);
+    await page.locator('#rdStop').tap(); await page.waitForSelector('#rdmsg');
+    assert.match(await page.textContent('#rdmsg'), /Bravo/); assert.equal(await page.locator('#cs .rw.bad').count(), 0);
+    await shot('31d-lecture-bravo');
+    await page.evaluate(() => { window.__nextSpeech = null; });
+    await page.locator('#rdNext').tap(); assert.match(await page.textContent('#coach'), /Phrase 2 \/ 6/);
+    await page.locator('#rdRec').tap(); await page.waitForSelector('#rdStop'); await page.waitForTimeout(300);
+    await page.locator('#rdStop').tap(); await page.waitForSelector('#rdmsg');
+    assert.match(await page.textContent('#rdmsg'), /rien entendu/);
+    await page.locator('.sent').nth(4).tap(); await page.waitForTimeout(150);
+    assert.match(await page.textContent('#coach'), /Phrase 5 \/ 6/); assert.equal((await page.textContent('#cs')).trim().replace(/\s+/g, ' '), sents[4]);
+    // on quitte pendant l'enregistrement : le micro est coupé
+    await page.locator('#rdRec').tap(); await page.waitForSelector('#rdStop');
+    await go(`#/l/${LID}`); await page.waitForTimeout(200);
+    assert.equal(await page.evaluate(() => window.__liveTracks()), 0, 'micro libéré en quittant');
+    await go(`#/l/${LID}/${ai}`);
+    ok('Lecture à voix haute : enregistrement, mot mal lu en rouge (réveil), mot réécouté, voix rejouée, « Bravo » si tout est juste, « rien entendu », micro coupé en quittant');
+  }
   await page.locator('#done').tap(); await page.waitForSelector('#again');
 }
 await playSeries(AI('Vrai ou faux'), { wrongFirst: true });

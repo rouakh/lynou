@@ -4,6 +4,7 @@ import { choicesFor, diagnose, correction, parseSpokenNumber, tipText, speechify
 import { update, getFact, dailyReview, tableMastery, weakFacts, dueCount } from '../js/srs.js';
 import { checkAnswer } from '../js/engine.js';
 import { setContentLang } from '../js/i18n.js';
+import { score as readScore, displayWords } from '../js/reading.js';
 
 let n = 0;
 const test = (name, fn) => { fn(); n++; };
@@ -166,6 +167,18 @@ test('l\'heure en arabe', () => {
     const r = readChoices(h, m); assert.ok(r.includes(words12(h, m)) && new Set(r).size === r.length && r.length >= 3, `${h}:${m} ${r}`);
     const w = wordChoices(h, m); assert.ok(w.includes(words24(h, m)) && new Set(w).size === 4, `${h}:${m} ${w}`);
   }
+});
+test('lecture à voix haute : comparaison mot par mot', () => {
+  const s = 'À sept heures, le réveil sonne.';
+  assert.equal(readScore(s, ['a 7 heures le réveil sonne']).ok, 6);
+  const r = readScore(s, ['à sept heures le soleil sonne']);
+  assert.equal(r.ok, 5); assert.equal(r.words.find(w => !w.ok).w, 'reveil');
+  assert.equal(readScore(s, []).ok, 0);
+  assert.equal(readScore(s, ['heures sonne', 'a sept heures le reveil sonne']).ok, 6, 'meilleure variante gardée');
+  assert.equal(readScore('Lina aime le jeu.', ['lina aime le jeux']).ok, 4, 'pluriel toléré');
+  assert.equal(readScore('Elle s\'habille dans sa chambre.', ['elle s habille dans sa chambre']).ok, 6);
+  assert.deepEqual(displayWords('Je lis : me, le.').map(x => x.n), [1, 1, 0, 1, 1]);
+  assert.equal(readScore('يَتَنَقَّلُ الْحَيَوَانُ بَحْثًا عَنِ الْقُوتِ.', ['يتنقل الحيوان بحثا عن القوت'], 'ar').ok, 5);
 });
 test('leçons : données cohérentes', async () => {});
 console.log(`OK — ${n} groupes de tests réussis`);
