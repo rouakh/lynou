@@ -225,6 +225,7 @@ function unitLessons(sid, n, parts) {
   const stories = ls.filter(l => l.group === 'histoires'), rest = ls.filter(l => l.group !== 'histoires');
   app.innerHTML = `<div class="stack">${heroHTML(esc(t('unitHello', { n, t: u.title })))}
     ${stories.length ? `<h3 class="ugroup">${esc(t('stories'))}</h3>${stories.map(tile).join('')}` : ''}
+    ${u.song ? `<a class="tile song" href="${esc(u.song)}" target="_blank" rel="noopener" style="text-decoration:none"><div class="row"><div class="ico" style="background:#E94B5F;font-size:30px">🎵</div><div><b>${esc(t('song'))}</b><div class="tsub">${esc(t('songSub'))}</div></div></div></a>` : ''}
     ${rest.length && stories.length ? `<h3 class="ugroup">${esc(t('practice'))}</h3>` : ''}${rest.map(tile).join('')}</div>`;
   bindHero(app);
 }
