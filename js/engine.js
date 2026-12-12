@@ -29,11 +29,12 @@ export const checkSentence = (answers, built) => answers.some(a => norm(a) === n
 // Image d'un élément : emoji ou petit dessin SVG.
 export const isPic = (x) => x && typeof x === 'object' && x.img;
 const pic = (img, cls = 'pic') => `<span class="${cls}" aria-hidden="true">${img.trim().startsWith('<svg') ? img : esc(img)}</span>`;
+const imgH = (x) => !x ? '' : String(x).trim().startsWith('<svg') ? x : esc(x);
 const cell = (x) => isPic(x) ? pic(x.img, 'pic sm') + `<span class="sr">${esc(x.label || '')}</span>` : esc(L(x));
 const plain = (x) => isPic(x) ? (x.label || '') : L(x);
 
-export const TYPE_ICON = { qcm: 'quiz', vf: 'quiz', relier: 'link', oral: 'mic', paires: 'cards', ordre: 'holes', texte: 'discover', histoire: 'book', revoir: 'repeat', tri: 'sort', dakhil: 'odd', horloge: 'clock', touche: 'odd', cartes: 'cards', attrape: 'quiz' };
-export const SERIES = ['qcm', 'vf', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'touche', 'attrape'];
+export const TYPE_ICON = { qcm: 'quiz', vf: 'quiz', relier: 'link', oral: 'mic', paires: 'cards', ordre: 'holes', texte: 'discover', histoire: 'book', revoir: 'repeat', tri: 'sort', dakhil: 'odd', horloge: 'clock', touche: 'odd', cartes: 'cards', attrape: 'quiz', trou: 'holes', ecris: 'holes' };
+export const SERIES = ['qcm', 'vf', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'touche', 'attrape', 'trou', 'ecris'];
 
 export function missedOf(lessonId) { return (S().missed && S().missed[lessonId]) || []; }
 
@@ -82,10 +83,12 @@ export function run(lesson, idx, el, ctx) {
   const R = {
     qcm(box, it, judge) {
       const qText = L(it.q);
-      const opts = shuffle(it.choices.map(c => L(c)));
+      const picCh = it.choices.some(isPic);
+      const raw = shuffle(it.choices.slice());
+      const opts = raw.map(c => isPic(c) ? c.label : L(c));
       const blank = qText.includes('___');
       box.innerHTML = `${it.img ? pic(it.img) : ''}<p class="qtext" id="qt">${blank ? esc(qText).replace('___', '<span class="blank">&nbsp;?&nbsp;</span>') : eqs(qText)}</p>
-        <div class="choices ${opts.some(o => o.length > 8) ? 'txt' : ''}">${opts.map((o, k) => `<button class="choice" data-k="${k}">${esc(o)}</button>`).join('')}</div>`;
+        <div class="choices ${picCh ? 'pics' : opts.some(o => o.length > 8) ? 'txt' : ''}">${raw.map((c, k) => `<button class="choice${isPic(c) ? ' picch' : ''}" data-k="${k}" aria-label="${esc(opts[k])}">${isPic(c) ? pic(c.img, 'pic sm') : esc(opts[k])}</button>`).join('')}</div>`;
       say(el, esc(qText.replace('___', '…')), { speakText: it.say ? L(it.say) : qText.replace('___', '…'), m: 'happy' });
       let done = false;
       $('.choices', box).onclick = (e) => {
@@ -112,6 +115,68 @@ export function run(lesson, idx, el, ctx) {
         if (!ok) $$('.fw', box).forEach((x, k) => { if (opts[k] === L(it.answer)) x.classList.add('ok'); });
         judge(ok, it.explain || L(it.answer));
       };
+    },
+    // Glisse le bon mot : la phrase a des trous « ___ », on touche les étiquettes dans l'ordre.
+    trou(box, it, judge) {
+      const parts = L(it.text).split('___');
+      const ans = it.answers.map(a => L(a));
+      const chips = shuffle(it.choices.map((c, i) => ({ w: L(c), i })));
+      const filled = [];
+      const full = parts.map((p, k) => p + (k < ans.length ? ans[k] : '')).join('');
+      box.innerHTML = `${it.img ? pic(it.img) : ''}
+        <div class="trou" id="tr">${parts.map((p, k) => esc(p) + (k < ans.length ? `<span class="hole" data-h="${k}">&nbsp;</span>` : '')).join('')}</div>
+        <div class="chips wordbank" id="bank">${chips.map(x => `<button class="wchip" data-i="${x.i}">${esc(x.w)}</button>`).join('')}</div>
+        <div class="row" style="justify-content:center"><button class="btn ghost small" id="clr">${esc(t('clear'))}</button></div>`;
+      if (!R._saidT) { R._saidT = true; say(el, esc(t('trouQ')), { m: 'happy' }); }
+      let done = false;
+      const sync = () => {
+        $$('.hole', box).forEach((h, k) => { h.textContent = filled[k] != null ? L(it.choices[filled[k]]) : ' '; h.classList.toggle('on', filled[k] != null); });
+        $$('#bank .wchip', box).forEach(b => b.classList.toggle('used', filled.includes(+b.dataset.i)));
+      };
+      $('#bank', box).onclick = (e) => {
+        const b = e.target.closest('.wchip'); if (!b || done || b.classList.contains('used')) return;
+        filled.push(+b.dataset.i); sfx('tap'); sync();
+        if (filled.length < ans.length) return;
+        done = true;
+        const got = filled.map(i => L(it.choices[i]));
+        const ok = got.every((g, k) => g === ans[k]);
+        $$('button', box).forEach(x => { x.disabled = true; });
+        $$('.hole', box).forEach((h, k) => { h.classList.add(got[k] === ans[k] ? 'good' : 'bad'); if (got[k] !== ans[k]) h.textContent = ans[k]; });
+        judge(ok, it.explain || full, '', full);
+      };
+      $('#tr', box).onclick = (e) => { const h = e.target.closest('.hole'); if (!h || done) return; filled.splice(+h.dataset.h); sync(); };
+      $('#clr', box).onclick = () => { if (done) return; filled.length = 0; sync(); };
+      sync();
+    },
+    // Écoute le mot et écris-le (ou complète-le) avec des étiquettes de lettres et de sons.
+    ecris(box, it, judge, src) {
+      const parts = it.parts.map(p => L(p));
+      const given = it.given || [];
+      const keys = (it.keys || src.keys).map(k => L(k));
+      const slots = parts.map((p, k) => given.includes(k) ? p : null);
+      const word = L(it.w);
+      const hint = t(given.length ? 'ecrisQ2' : 'ecrisQ');
+      box.innerHTML = `${it.img ? pic(it.img) : ''}<div class="row" style="justify-content:center"><button class="btn blue small" id="hear">🔊 ${esc(t('stListen'))}</button></div>
+        <div class="slots" id="sl">${parts.map((p, k) => `<span class="slot${given.includes(k) ? ' given on' : ''}" data-s="${k}">${given.includes(k) ? esc(p) : '&nbsp;'}</span>`).join('')}</div>
+        <div class="keys" id="ky">${keys.map((k, i) => `<button class="key" data-i="${i}">${esc(k)}</button>`).join('')}</div>
+        <div class="row" style="justify-content:center"><button class="btn ghost small" id="clr">${esc(t('clear'))}</button></div>`;
+      say(el, esc(hint), { speakText: hint + ' … ' + word, m: 'happy' });
+      $('#hear', box).onclick = () => talk(el.querySelector('.hero'), word);
+      let done = false;
+      const sync = () => $$('.slot', box).forEach((x, k) => { if (!given.includes(k)) { x.textContent = slots[k] || ' '; x.classList.toggle('on', !!slots[k]); } });
+      $('#ky', box).onclick = (e) => {
+        const b = e.target.closest('.key'); if (!b || done) return;
+        const k = slots.findIndex(x => x == null); if (k < 0) return;
+        slots[k] = keys[+b.dataset.i]; sfx('tap'); sync();
+        if (slots.some(x => x == null)) return;
+        done = true;
+        const ok = slots.join('') === parts.join('');
+        $$('button', box).forEach(x => { if (x.id !== 'hear') x.disabled = true; });
+        $$('.slot', box).forEach((x, k) => { x.classList.add(slots[k] === parts[k] ? 'good' : 'bad'); x.textContent = parts[k]; });
+        judge(ok, it.explain || word, '', word);
+      };
+      $('#sl', box).onclick = (e) => { const x = e.target.closest('.slot'); if (!x || done || x.classList.contains('given')) return; slots[+x.dataset.s] = null; sync(); };
+      $('#clr', box).onclick = () => { if (done) return; slots.forEach((x, k) => { if (!given.includes(k)) slots[k] = null; }); sync(); };
     },
     // Touche la bonne partie de l'image (corps, salle de bains…)
     touche(box, it, judge, src) {
@@ -178,11 +243,12 @@ export function run(lesson, idx, el, ctx) {
     ordre(box, it, judge) {
       const words = shuffle(it.words.map((w, i) => ({ w: L(w), i })));
       const placed = [];
-      box.innerHTML = `${it.img ? pic(it.img) : ''}<p class="muted center">${esc(t('sentenceHelp'))}</p>
+      box.innerHTML = `${it.img ? pic(it.img) : ''}${it.say ? `<div class="row" style="justify-content:center"><button class="btn blue small" id="hear">🔊 ${esc(t('stListen'))}</button></div>` : ''}<p class="muted center">${esc(t('sentenceHelp'))}</p>
         <div class="sentence" id="sent" aria-live="polite"></div>
         <div class="chips wordbank" id="bank">${words.map(x => `<button class="wchip" data-i="${x.i}">${esc(x.w)}</button>`).join('')}</div>
         <div class="row" style="justify-content:center"><button class="btn ghost small" id="clr">${esc(t('clear'))}</button><button class="btn green" id="chk" disabled>${t('check')}</button></div>`;
-      if (!R._said) { R._said = true; say(el, esc(t('sentenceHelp')), { m: 'happy' }); }
+      if (it.say) { $('#hear', box).onclick = () => talk(el.querySelector('.hero'), L(it.say)); if (!R._said) { R._said = true; say(el, esc(t('sentenceHelp')), { speakText: t('sentenceHelp') + ' … ' + L(it.say), m: 'happy' }); } else talk(el.querySelector('.hero'), L(it.say)); }
+      else if (!R._said) { R._said = true; say(el, esc(t('sentenceHelp')), { m: 'happy' }); }
       const sent = $('#sent', box), bank = $('#bank', box);
       const sync = () => {
         sent.innerHTML = placed.map((i, k) => `<button class="wchip on" data-k="${k}">${esc(L(it.words[i]))}</button>`).join('') || '&nbsp;';
@@ -369,14 +435,14 @@ export function run(lesson, idx, el, ctx) {
     say(el, esc(t('cardsHelp')), { m: 'happy' });
     const seen = new Set();
     act.innerHTML = `<div class="stage stack"><div class="cardbig" id="cbig">${esc(t('cardsTap'))}</div>
-      <div class="cgrid">${a.items.map((it, k) => `<button class="vcard" data-k="${k}"><span class="vimg">${it.part ? toiletteIcon(it.part) : esc(it.img || '')}</span><b>${esc(L(it.t))}</b></button>`).join('')}</div>
+      <div class="cgrid">${a.items.map((it, k) => `<button class="vcard" data-k="${k}"><span class="vimg">${it.part ? toiletteIcon(it.part) : imgH(it.img)}</span><b>${esc(L(it.t))}</b></button>`).join('')}</div>
       <div class="row" style="justify-content:center"><span class="muted" id="cnt" style="font-weight:800">0 / ${a.items.length}</span>
       <button class="btn green" id="done" disabled>${esc(t('cardsDone'))}</button></div></div>`;
     $('.cgrid', act).onclick = (e) => {
       const b = e.target.closest('.vcard'); if (!b) return;
       const it = a.items[+b.dataset.k];
       seen.add(b.dataset.k); b.classList.add('seen');
-      $('#cbig', act).innerHTML = `<span class="vimg big">${it.part ? toiletteIcon(it.part) : esc(it.img || '')}</span><b>${esc(L(it.t))}</b>${it.say ? `<span>${esc(L(it.say))}</span>` : ''}`;
+      $('#cbig', act).innerHTML = `<span class="vimg big">${it.part ? toiletteIcon(it.part) : imgH(it.img)}</span><b>${esc(L(it.t))}</b>${it.say ? `<span>${esc(L(it.say))}</span>` : ''}`;
       speak(it.say ? L(it.t) + '. ' + L(it.say) : L(it.t), { lang: lang(), rate: 0.85 });
       $('#cnt', act).textContent = `${seen.size} / ${a.items.length}`;
       if (seen.size === a.items.length) { $('#done', act).disabled = false; sfx('ok'); }

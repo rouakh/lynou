@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { LESSONS, UNITS, subjectById } from '../data/curriculum.js';
 import { SCENES } from '../js/body.js';
 import { addMinutes } from '../js/time.js';
-const TYPES = ['histoire', 'cartes', 'touche', 'attrape', 'texte', 'qcm', 'vf', 'relier', 'paires', 'oral', 'ordre', 'tri', 'dakhil', 'horloge'];
+const TYPES = ['histoire', 'cartes', 'touche', 'attrape', 'texte', 'qcm', 'vf', 'relier', 'paires', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'trou', 'ecris'];
 let n = 0;
 for (const l of LESSONS.filter(l => l.kind === 'generic')) {
   assert.ok(l.id && l.trimester && l.subject && l.title, l.id);
@@ -12,7 +12,7 @@ for (const l of LESSONS.filter(l => l.kind === 'generic')) {
     const w = `${l.id} #${i} ${a.title}`;
     assert.ok(TYPES.includes(a.type), w);
     assert.ok(a.title, w);
-    if (a.type === 'qcm') a.items.forEach(it => { assert.ok(it.choices.map(String).includes(String(it.answer)), `${w}: ${it.q}`); assert.equal(new Set(it.choices).size, it.choices.length, `${w} doublon: ${it.q}`); });
+    if (a.type === 'qcm') a.items.forEach(it => { const k = (c) => typeof c === 'object' ? c.label : String(c); assert.ok(it.choices.map(k).includes(k(it.answer)), `${w}: ${it.q}`); assert.equal(new Set(it.choices.map(k)).size, it.choices.length, `${w} doublon: ${it.q}`); });
     if (a.type === 'vf') a.items.forEach(it => assert.equal(typeof it.v, 'boolean', w));
     if (a.type === 'tri') a.items.forEach(it => assert.ok(Number.isInteger(it.bin) && it.bin >= 0 && it.bin < a.bins.length, `${w}: ${it.t}`));
     if (a.type === 'dakhil') a.items.forEach(it => assert.ok(it.group.some(g => (g.t || g) === it.odd), `${w}: ${it.odd}`));
@@ -21,6 +21,8 @@ for (const l of LESSONS.filter(l => l.kind === 'generic')) {
     if (a.type === 'ordre') a.items.forEach(it => assert.ok(it.answers.length && it.words.length, w));
     if (a.type === 'ordre') a.items.forEach(it => { const nz = (x) => x.toLowerCase().replace(/[.,!?;:]/g, '').split(/\s+/).filter(Boolean).sort().join(' '); assert.equal(nz(it.words.join(' ')), nz(it.answers[0]), `${w}: ${it.answers[0]}`); });
     if (a.type === 'attrape') a.items.forEach(it => assert.ok(it.choices.includes(it.answer) && new Set(it.choices).size === it.choices.length, `${w}: ${it.answer}`));
+    if (a.type === 'trou') a.items.forEach(it => { assert.equal(it.text.split('___').length - 1, it.answers.length, `${w}: ${it.text}`); it.answers.forEach(x => assert.ok(it.choices.includes(x), `${w}: ${x}`)); });
+    if (a.type === 'ecris') a.items.forEach(it => { assert.equal(it.parts.join(''), it.w, `${w}: ${it.w}`); it.parts.forEach((p, k) => assert.ok((it.given || []).includes(k) || (it.keys || a.keys).includes(p), `${w}: ${it.w}/${p}`)); });
     if (a.type === 'touche') a.items.forEach(it => assert.ok(SCENES[a.scene || 'corps'].parts[it.p], `${w}: ${it.p}`));
     if (a.type === 'cartes') a.items.forEach(it => assert.ok(it.t && (it.img || SCENES.toilette.parts[it.part]), `${w}: ${it.t}`));
     if (a.type === 'histoire') { assert.ok(a.pages.length >= 2, w); a.pages.forEach((p, k) => assert.ok(p.text && p.text.trim(), `${w} page ${k + 1}`)); }

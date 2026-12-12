@@ -102,11 +102,11 @@ ok('Premier lancement en arabe (RTL) : prénom + choix du personnage, accueil af
   assert.equal(await page.evaluate(() => location.hash), '#/u/francais');
   assert.equal(await page.evaluate(() => document.documentElement.dir), 'ltr');
   assert.equal(await page.locator('a.tile.unit').count(), 1);
-  assert.match(await page.textContent('a.tile.unit'), /Unité 3[\s\S]*Mon corps[\s\S]*11 leçon/);
+  assert.match(await page.textContent('a.tile.unit'), /Unité 3[\s\S]*Mon corps[\s\S]*16 leçon/);
   await noOverflow('unités'); await shot('02b-unites');
   await page.locator('a.tile.unit').tap(); await page.waitForTimeout(350);
   assert.equal(await page.evaluate(() => location.hash), '#/u/francais/3');
-  assert.equal(await page.locator('a.tile[href^="#/l/francais"]').count(), 11);
+  assert.equal(await page.locator('a.tile[href^="#/l/francais"]').count(), 16);
   assert.match(await page.textContent('.bubble'), /Unité 3 : Mon corps/);
   assert.doesNotMatch(await page.textContent('.stack'), /Unité 3 : les sons/, 'titres sans « Unité 3 : » répété');
   await shot('02c-unite3');
@@ -122,7 +122,7 @@ ok('Premier lancement en arabe (RTL) : prénom + choix du personnage, accueil af
   const migr = await page.evaluate(async () => { const st = await import('/js/store.js'); const c = await import('/js/characters.js'); const old = st.S().child.character; st.S().child.character = 'nour'; const r = c.charId(); st.S().child.character = old; return r; });
   assert.equal(migr, 'poupou', 'la chouette enregistrée devient Poupou');
   await go('#/');
-  ok('Français par unité : tuile sur l\'accueil → Unité 3 « Mon corps » → 11 leçons ; retour vers l\'unité ; retiré des trimestres ; Poupou le perroquet remplace la chouette');
+  ok('Français par unité : tuile sur l\'accueil → Unité 3 « Mon corps » → 16 leçons ; retour vers l\'unité ; retiré des trimestres ; Poupou le perroquet remplace la chouette');
 }
 // --- Leçon de français Unité 3 : en français même si l'application est en arabe ---
 const LID = 'francais-t1-unite3';
@@ -304,13 +304,25 @@ async function answerAny(type, it, src, wrong = false) {
     }
   } else if (type === 'qcm') {
     const choice = wrong ? it.choices.map(String).find(c => c !== String(it.answer)) : String(it.answer);
-    const btns = page.locator('#box .choice'); const texts = (await btns.allTextContents()).map(x => x.trim());
-    await btns.nth(texts.indexOf(choice)).tap();
+    const btns = page.locator('#box .choice'); const texts = await btns.evaluateAll(els => els.map(e => (e.getAttribute('aria-label') || e.textContent).trim()));
+    const lab = (c) => typeof c === 'object' ? c.label : String(c);
+    const want = wrong ? it.choices.map(lab).find(c => c !== lab(it.answer)) : lab(it.answer);
+    await btns.nth(texts.indexOf(want)).tap();
   } else if (type === 'vf') {
     await page.locator(`#box .choice[data-v="${(it.v !== wrong) ? 1 : 0}"]`).tap();
   } else if (type === 'oral') {
     await page.evaluate((w) => { window.__nextSpeech = w; }, wrong ? 'مرحبا' : it.answer[0]);
     await page.locator('#mic').tap();
+  } else if (type === 'trou') {
+    const ans = wrong ? [it.choices.find(c => c !== it.answers[0]), ...it.answers.slice(1)] : it.answers;
+    for (const a of ans) await page.locator('#bank .wchip:not(.used)').filter({ hasText: new RegExp('^' + a + '$') }).first().tap();
+  } else if (type === 'ecris') {
+    const keys = it.keys || src.keys;
+    for (let k = 0; k < it.parts.length; k++) {
+      if ((it.given || []).includes(k)) continue;
+      const p = wrong ? (it.parts[k] === 'a' ? 'i' : 'a') : it.parts[k];
+      await page.locator(`#ky .key[data-i="${keys.indexOf(p)}"]`).tap();
+    }
   } else if (type === 'attrape') {
     const w = wrong ? it.choices.find(c => c !== it.answer) : it.answer;
     await page.evaluate((w) => [...document.querySelectorAll('#sky .fw')].find(b => b.textContent === w).click(), w);
@@ -361,7 +373,7 @@ async function playLesson(lid, shots = {}, { fr = false } = {}) {
         await page.waitForSelector('#box[data-key]');
         const [, ii] = (await page.getAttribute('#box', 'data-key')).split(':').map(Number);
         const it = a.items[ii];
-        const wrong = i === 0 && ['tri', 'horloge', 'dakhil', 'touche', 'attrape'].includes(a.type) && ai % 2 === 0;
+        const wrong = i === 0 && ['tri', 'horloge', 'dakhil', 'touche', 'attrape', 'trou', 'ecris'].includes(a.type) && ai % 2 === 0;
         if (shots[ai] === i && !wrong) await shot(shots.prefix + ai + '-q');
         await answerAny(a.type, it, a, wrong);
         const fb = noTash(await page.textContent('#gfb'));
@@ -460,6 +472,12 @@ const F2 = await playLesson('francais-t1-unite3-corps-fruits', { prefix: '48-', 
   const Y = await playLesson('francais-u3-ex-toilette', { prefix: '58-', cards: 0, 2: 0 }, { fr: true });
   const Z = await playLesson('francais-u3-ex-sens', { prefix: '60-', cards: 0, 1: 0, 3: 0 }, { fr: true });
   const B = await playLesson('francais-u3-ex-bouge', { prefix: '61-', cards: 0, 3: 1 }, { fr: true });
+  await playLesson('francais-u3-ex-amis', { prefix: '62-', cards: 0, 2: 3, 5: 0 }, { fr: true });
+  await playLesson('francais-u3-ex-possessifs', { prefix: '63-', 3: 0 }, { fr: true });
+  await playLesson('francais-u3-ex-temps', { prefix: '64-', cards: 0, 1: 0, 2: 0 }, { fr: true });
+  await playLesson('francais-u3-ex-sons-ou-eu', { prefix: '65-', 3: 0, 4: 0 }, { fr: true });
+  await playLesson('francais-u3-ex-revision', { prefix: '66-', 0: 0, 2: 1 }, { fr: true });
+  ok('Mes amis, mon/ma/mes – ses, l\'heure et les jours, les sons ou/eu, révision : nouveaux jeux « Glisse le bon mot » et « Écoute et écris » joués en entier (bonnes et mauvaises réponses)');
   // une erreur : on touche les pieds au lieu de la partie demandée
   await go('#/l/francais-u3-ex-corps/2'); await page.waitForSelector('#sb svg');
   { const k = +(await page.getAttribute('#box', 'data-key')).split(':')[1]; const p = X.activities[2].items[k].p;
@@ -468,7 +486,7 @@ const F2 = await playLesson('francais-t1-unite3-corps-fruits', { prefix: '48-', 
   ok(`Exercices « Mon corps », « Ma toilette », « Mes cinq sens » et « Je bouge » (dont « Attrape le bon mot ») : cartes à toucher et écouter, « Touche : … » sur un dessin (corps : 15 parties, salle de bains : 8 objets), erreur montrée en rouge et la bonne partie en vert`);
 }
 { const sp = await page.evaluate(() => window.__spoken.slice(-1)[0]); assert.match(sp.lang, /^fr/); }
-await go('#/u/francais/3'); assert.equal(await page.locator('a.tile').count(), 11); await shot('49-francais-lecons');
+await go('#/u/francais/3'); assert.equal(await page.locator('a.tile').count(), 16); await shot('49-francais-lecons');
 ok(`Français T1 : 2 nouvelles leçons (sons e/eu, corps et fruits), ${F1.activities.length + F2.activities.length} activités jouées en entier en français`);
 await setLang('fr'); await go('#/'); // le reste du parcours vérifie aussi la version française (réglable par le parent)
 
