@@ -30,6 +30,7 @@ const GOOD_Q = 'Quel mot répond à la question ?';
 export default {
   id: 'francais-t1-unite3',
   trimester: 1,
+  unit: 3,
   subject: 'francais',
   kind: 'generic',
   title: 'Unité 3 : mon corps et ma toilette',

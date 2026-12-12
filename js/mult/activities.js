@@ -579,7 +579,7 @@ function histoires(el, ctx) {
   series(el, ctx, 'histoires', {
     n: 5, makeList: mk,
     renderQ(act, st, i, n, mark, next) {
-      const c = st.female ? (S().child.name || CHARACTERS.nour.short[lang()]) : (CHARACTERS[charId()].female ? charName() : childOr());
+      const c = st.female ? (S().child.name || CHARACTERS.mimi.short[lang()]) : (CHARACTERS[charId()].female ? charName() : childOr());
       const text = (st[lang()] || st.fr).replace('{c}', c).replace('{a}', st.a).replace('{b}', st.b);
       const p = st.a * st.b;
       act.innerHTML = `<div class="score"><span>${t('question', { i: i + 1, n })}</span></div>

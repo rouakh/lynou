@@ -4,6 +4,7 @@
 export default {
   id: 'francais-t1-unite3-corps-fruits',
   trimester: 1,
+  unit: 3,
   subject: 'francais',
   kind: 'generic',
   title: 'Unité 3 : mon corps et les fruits',

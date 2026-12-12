@@ -2,8 +2,8 @@
 import { load, save, S, addTime, persist, today } from './store.js';
 import { t, L, lang, applyDir, pick, setContentLang } from './i18n.js';
 import { esc, $, $$, ICON, starsHTML, toast, sfx, confetti } from './ui.js';
-import { heroHTML, bindHero, say, svg, CHARACTERS, charName } from './characters.js';
-import { TRIMESTERS, SUBJECTS, LESSONS, lessonsOf, lessonById, subjectById } from '../data/curriculum.js';
+import { heroHTML, bindHero, say, svg, CHARACTERS, charName, charId } from './characters.js';
+import { TRIMESTERS, SUBJECTS, LESSONS, UNITS, lessonsOf, lessonsOfUnit, lessonById, subjectById } from '../data/curriculum.js';
 import { tableMastery, starsFor, weakTables, dueCount } from './srs.js';
 import { stopSpeaking, stopListening } from './voice.js';
 import * as Mult from './mult/activities.js';
@@ -45,7 +45,8 @@ function go(hash) { if (location.hash === hash) render(); else location.hash = h
 function parentRoute(parts) {
   if (parts[0] === 't' && parts.length === 3) return '#/t/' + parts[1];
   if (parts[0] === 'l' && parts.length === 3) return '#/l/' + parts[1];
-  if (parts[0] === 'l') { const l = lessonById(parts[1]); return l ? `#/t/${l.trimester}/${l.subject}` : '#/'; }
+  if (parts[0] === 'u' && parts.length === 3) return '#/u/' + parts[1];
+  if (parts[0] === 'l') { const l = lessonById(parts[1]); return !l ? '#/' : subjectById(l.subject)?.byUnit ? `#/u/${l.subject}/${l.unit}` : `#/t/${l.trimester}/${l.subject}`; }
   return '#/';
 }
 
@@ -63,6 +64,7 @@ function render() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   let sid = null;
   if (parts[0] === 't' && parts[2]) sid = parts[2];
+  if (parts[0] === 'u' && parts[1]) sid = parts[1];
   if (parts[0] === 'l') sid = lessonById(parts[1])?.subject;
   setContentLang(sid ? subjectById(sid)?.lang : null);
   applyDir(); refreshBar();
@@ -72,7 +74,10 @@ function render() {
   try {
     if (!parts.length) return home();
     if (parts[0] === 't' && parts.length === 2) return trimester(+parts[1], parts);
+    if (parts[0] === 't' && parts.length === 3 && subjectById(parts[2])?.byUnit) return go('#/u/' + parts[2]);
     if (parts[0] === 't' && parts.length === 3) return subject(+parts[1], parts[2], parts);
+    if (parts[0] === 'u' && parts.length === 2) return units(parts[1], parts);
+    if (parts[0] === 'u' && parts.length === 3) return unitLessons(parts[1], +parts[2], parts);
     if (parts[0] === 'revision') { setBar(t('daily'), ['revision']); cleanup = Mult.run('revision', app, ctx); return; }
     if (parts[0] === 'parent') { setBar(t('parent'), ['parent']); cleanup = renderParent(app, ctx); return; }
     if (parts[0] === 'l') {
@@ -91,7 +96,7 @@ window.addEventListener('hashchange', render);
 // ---------- Écrans ----------
 function onboarding() {
   setBar(t('appName'), []);
-  let ch = S().child.character || 'nour';
+  let ch = charId();
   app.innerHTML = `<div class="stack">
     ${heroHTML(t('welcome') + ' ' + t('yourName'), { big: true, id: ch })}
     <div class="card stack">
@@ -125,8 +130,15 @@ function home() {
       <div class="row"><div class="ico">${ICON.repeat}</div><div><b>${t('daily')}</b><div class="small">${due ? t('dailySub', { n: 10 }) : t('dailyNone')}</div></div></div>
       ${due ? `<span class="badge" style="background:#fff;color:var(--orange)">${due}</span>` : ''}
     </a>
+    ${SUBJECTS.filter(sb => sb.byUnit).map(sb => {
+      const ls = LESSONS.filter(l => l.subject === sb.id);
+      const prog = ls.length ? ls.reduce((a, l) => a + lessonProgress(l), 0) / ls.length : 0;
+      return `<a class="tile unitsub" href="#/u/${sb.id}" style="text-decoration:none;background:${sb.color}">
+        <div class="row"><div class="ico">${ICON[sb.icon]}</div><div><b>${esc(sb[lang()])}</b><div class="small">${t('byUnit')} · ${t('lessons', { n: ls.length })}</div></div></div>
+        <div class="bar-prog"><i style="width:${Math.round(prog * 100)}%"></i></div></a>`;
+    }).join('')}
     <div class="grid3">${TRIMESTERS.map(tr => {
-      const ls = LESSONS.filter(l => l.trimester === tr.id);
+      const ls = LESSONS.filter(l => l.trimester === tr.id && !subjectById(l.subject)?.byUnit);
       const prog = ls.length ? ls.reduce((a, l) => a + lessonProgress(l), 0) / ls.length : 0;
       return `<a class="tile trim" href="#/t/${tr.id}" style="background:${tr.color};text-decoration:none">
         <b>${t('trimester', { n: tr.id })}</b><span class="small">${ls.length ? t('lessons', { n: ls.length }) : t('noLesson')}</span>
@@ -158,7 +170,7 @@ export function lessonProgress(l) {
 function trimester(n, parts) {
   if (!TRIMESTERS.some(x => x.id === n)) return go('#/');
   setBar(t('trimester', { n }), parts);
-  app.innerHTML = `<div class="stack"><h2>${t('subjectsOf', { n })}</h2><div class="grid2">${SUBJECTS.map(sb => {
+  app.innerHTML = `<div class="stack"><h2>${t('subjectsOf', { n })}</h2><div class="grid2">${SUBJECTS.filter(sb => !sb.byUnit).map(sb => {
     const ls = lessonsOf(n, sb.id);
     return `<a class="tile ${ls.length ? '' : 'locked'}" href="#/t/${n}/${sb.id}" style="text-decoration:none">
       <div class="ico" style="background:${sb.color}">${ICON[sb.icon]}</div><b>${esc(sb[lang()])}</b>
@@ -178,6 +190,36 @@ function subject(n, sid, parts) {
   app.innerHTML = `<div class="stack">${ls.map(l => `<a class="tile" href="#/l/${l.id}" style="text-decoration:none;min-height:96px">
       <div class="row"><div class="ico" style="background:${sb.color}">${ICON[sb.icon]}</div><b>${esc(L(l.title))}</b></div>
       <div class="bar-prog"><i style="width:${Math.round(lessonProgress(l) * 100)}%"></i></div></a>`).join('')}</div>`;
+}
+
+// ---------- Matières par unité (Français) ----------
+function units(sid, parts) {
+  const sb = subjectById(sid);
+  if (!sb || !sb.byUnit) return go('#/');
+  setBar(sb[lang()], parts);
+  const us = (UNITS[sid] || []).filter(u => lessonsOfUnit(sid, u.n).length);
+  app.innerHTML = `<div class="stack">${heroHTML(esc(t('unitsTitle')))}
+    <div class="grid2">${us.map(u => {
+      const ls = lessonsOfUnit(sid, u.n);
+      const prog = ls.reduce((a, l) => a + lessonProgress(l), 0) / ls.length;
+      return `<a class="tile unit" href="#/u/${sid}/${u.n}" style="text-decoration:none;background:${u.color}">
+        <span class="uimg">${u.img}</span><span class="small" style="font-weight:800">${esc(t('unit', { n: u.n }))}</span><b>${esc(u.title)}</b>
+        <span class="small">${t('lessons', { n: ls.length })}</span><div class="bar-prog"><i style="width:${Math.round(prog * 100)}%"></i></div></a>`;
+    }).join('')}</div></div>`;
+  bindHero(app);
+}
+
+function unitLessons(sid, n, parts) {
+  const sb = subjectById(sid);
+  const u = (UNITS[sid] || []).find(x => x.n === n);
+  const ls = lessonsOfUnit(sid, n);
+  if (!sb || !u || !ls.length) return go('#/u/' + sid);
+  setBar(t('unit', { n }) + ' · ' + u.title, parts);
+  app.innerHTML = `<div class="stack">${heroHTML(esc(t('unitHello', { n, t: u.title })))}
+    ${ls.map(l => `<a class="tile" href="#/l/${l.id}" style="text-decoration:none;min-height:96px">
+      <div class="row"><div class="ico" style="background:${u.color}">${ICON[sb.icon]}</div><b>${esc(L(l.title).replace(/^Unité \d+ ?: ?/, '').replace(/^./, c => c.toUpperCase()))}</b></div>
+      <div class="bar-prog"><i style="width:${Math.round(lessonProgress(l) * 100)}%"></i></div></a>`).join('')}</div>`;
+  bindHero(app);
 }
 
 function multHub(lesson, parts) {

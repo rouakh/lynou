@@ -5,7 +5,7 @@ export function defaults() {
   return {
     v: 1,
     settings: { lang: 'ar', langV: 2, voice: true, sfx: true, rate: 0.95, pin: '1234', pinChanged: false, multTables: [2, 3, 4, 5], weakOnly: false },
-    child: { name: '', character: 'nour', onboarded: false },
+    child: { name: '', character: 'poupou', onboarded: false },
     xp: 0,
     badges: [],
     facts: {},     // multiplication : "a x b" -> {box, due, ok, ko, seen, last}

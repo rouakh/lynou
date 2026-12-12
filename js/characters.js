@@ -5,12 +5,13 @@ import { speak, onSpeaking } from './voice.js';
 import { speechify } from './mult/logic.js';
 
 export const CHARACTERS = {
-  nour: { name: { fr: 'Nour la chouette', ar: 'نُور الْبُومَةُ' }, short: { fr: 'Nour', ar: 'نُور' }, pitch: 1.15, rate: 0.95, female: true },
+  poupou: { name: { fr: 'Poupou le perroquet', ar: 'بُوبُو الْبَبَّغَاءُ' }, short: { fr: 'Poupou', ar: 'بُوبُو' }, pitch: 1.3, rate: 0.95, female: false },
   bip: { name: { fr: 'Bip le robot', ar: 'بِيب الرُّوبُوتُ' }, short: { fr: 'Bip', ar: 'بِيب' }, pitch: 0.85, rate: 0.95, female: false },
   mimi: { name: { fr: 'Mimi la chatte', ar: 'مِيمِي الْقِطَّةُ' }, short: { fr: 'Mimi', ar: 'مِيمِي' }, pitch: 1.3, rate: 1.0, female: true }
 };
 
-export const charId = () => (CHARACTERS[S().child.character] ? S().child.character : 'nour');
+// « nour » (l'ancienne chouette) est devenue Poupou le perroquet.
+export const charId = () => { const c = S().child.character; return CHARACTERS[c] ? c : 'poupou'; };
 export const charName = (id = charId()) => CHARACTERS[id].short[lang()];
 
 export function svg(id) {
@@ -38,18 +39,23 @@ export function svg(id) {
     <circle cx="38" cy="58" r="5" fill="#FF9BAA" opacity=".6"/><circle cx="82" cy="58" r="5" fill="#FF9BAA" opacity=".6"/>
     <path d="M22 54 h14 M22 61 h14 M84 54 h14 M84 61 h14" stroke="#8A5A2B" stroke-width="2" stroke-linecap="round"/>
   </svg>`;
+  // Poupou le perroquet (dessin original)
   return `<svg viewBox="0 0 120 120" aria-hidden="true">
-    <ellipse cx="60" cy="114" rx="34" ry="5" fill="#000" opacity=".12"/>
-    <path d="M28 26 L36 8 L48 22 Z M92 26 L84 8 L72 22 Z" fill="#6A4CC9"/>
-    <ellipse cx="60" cy="66" rx="40" ry="46" fill="#7B5CE0"/>
-    <ellipse cx="60" cy="82" rx="26" ry="26" fill="#E9E1FF"/>
-    <path d="M44 74 q4 4 8 0 M56 84 q4 4 8 0 M68 74 q4 4 8 0 M48 94 q4 4 8 0 M62 94 q4 4 8 0" fill="none" stroke="#B8A6F2" stroke-width="2.4" stroke-linecap="round"/>
-    <path d="M20 64 q-6 24 14 38 q2 -20 -14 -38z M100 64 q6 24 -14 38 q-2 -20 14 -38z" fill="#5E42BF"/>
-    <circle cx="42" cy="44" r="17" fill="#fff"/><circle cx="78" cy="44" r="17" fill="#fff"/>
-    <g class="blink"><circle cx="44" cy="45" r="8" fill="#1E2A44"/><circle cx="76" cy="45" r="8" fill="#1E2A44"/>
-    <circle cx="47" cy="42" r="2.6" fill="#fff"/><circle cx="79" cy="42" r="2.6" fill="#fff"/></g>
-    <path class="mouth" d="M53 56 L67 56 L60 67 Z" fill="#FFB020"/>
-    <path d="M44 110 v4 M50 110 v4 M70 110 v4 M76 110 v4" stroke="#FFB020" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="60" cy="114" rx="30" ry="5" fill="#000" opacity=".12"/>
+    <path d="M52 96 L40 118 L50 116 L56 100 Z" fill="#2E6BE6"/><path d="M60 98 L56 120 L65 116 L66 100 Z" fill="#FFB020"/><path d="M66 96 L76 118 L68 117 L62 100 Z" fill="#E94B5F"/>
+    <path d="M58 8 q-6 -6 -14 -2 q8 2 10 8 z M62 7 q2 -8 10 -8 q-4 6 -4 11 z M66 10 q8 -5 14 0 q-8 1 -10 6 z" fill="#E94B5F"/>
+    <ellipse cx="60" cy="70" rx="30" ry="34" fill="#25B865"/>
+    <ellipse cx="60" cy="80" rx="18" ry="22" fill="#FFE27A"/>
+    <path d="M30 58 q-12 22 4 42 q14 -6 14 -26 q-4 -14 -18 -16z" fill="#1A9A52"/><path d="M90 58 q12 22 -4 42 q-14 -6 -14 -26 q4 -14 18 -16z" fill="#1A9A52"/>
+    <path d="M34 72 q8 4 12 14 M86 72 q-8 4 -12 14" fill="none" stroke="#2E6BE6" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="60" cy="40" r="28" fill="#2FCB72"/>
+    <ellipse cx="45" cy="40" rx="11" ry="12" fill="#fff"/><ellipse cx="75" cy="40" rx="11" ry="12" fill="#fff"/>
+    <g class="blink"><circle cx="46" cy="41" r="6" fill="#1E2A44"/><circle cx="74" cy="41" r="6" fill="#1E2A44"/>
+    <circle cx="48" cy="38.5" r="2.2" fill="#fff"/><circle cx="76" cy="38.5" r="2.2" fill="#fff"/></g>
+    <circle cx="36" cy="54" r="5" fill="#FF9BAA" opacity=".55"/><circle cx="84" cy="54" r="5" fill="#FF9BAA" opacity=".55"/>
+    <path d="M50 50 q10 -6 20 0 q-2 14 -10 18 q-8 -4 -10 -18z" fill="#FF8A3D"/>
+    <path class="mouth" d="M54 58 q6 4 12 0 q-2 6 -6 8 q-4 -2 -6 -8z" fill="#C2570C"/>
+    <path d="M48 112 v4 M54 112 v4 M66 112 v4 M72 112 v4" stroke="#FF8A3D" stroke-width="4" stroke-linecap="round"/>
   </svg>`;
 }
 

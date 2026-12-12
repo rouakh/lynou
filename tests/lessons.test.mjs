@@ -1,11 +1,12 @@
 // Vérifie toutes les leçons génériques : structure, réponses présentes, durées justes.
 import assert from 'node:assert/strict';
-import { LESSONS } from '../data/curriculum.js';
+import { LESSONS, UNITS, subjectById } from '../data/curriculum.js';
 import { addMinutes } from '../js/time.js';
 const TYPES = ['texte', 'qcm', 'vf', 'relier', 'paires', 'oral', 'ordre', 'tri', 'dakhil', 'horloge'];
 let n = 0;
 for (const l of LESSONS.filter(l => l.kind === 'generic')) {
   assert.ok(l.id && l.trimester && l.subject && l.title, l.id);
+  if (subjectById(l.subject)?.byUnit) assert.ok((UNITS[l.subject] || []).some(u => u.n === l.unit), `${l.id} : unité inconnue`);
   l.activities.forEach((a, i) => {
     const w = `${l.id} #${i} ${a.title}`;
     assert.ok(TYPES.includes(a.type), w);

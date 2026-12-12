@@ -8,6 +8,7 @@ const L3 = ['e', 'eu', 'ou'];
 export default {
   id: 'francais-t1-unite3-sons',
   trimester: 1,
+  unit: 3,
   subject: 'francais',
   kind: 'generic',
   title: 'Unité 3 : les sons e et eu',

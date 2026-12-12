@@ -18,7 +18,7 @@ export const TRIMESTERS = [
 export const SUBJECTS = [
   { id: 'math', fr: 'Mathématiques', ar: 'الرِّيَاضِيَّاتُ', color: '#2E6BE6', icon: 'math' },
   { id: 'arabe', fr: 'Arabe', ar: 'الْعَرَبِيَّةُ', color: '#E94B5F', icon: 'arabe' },
-  { id: 'francais', fr: 'Français', ar: 'الْفَرَنْسِيَّةُ', color: '#FF8A3D', icon: 'francais', lang: 'fr' },
+  { id: 'francais', fr: 'Français', ar: 'الْفَرَنْسِيَّةُ', color: '#FF8A3D', icon: 'francais', lang: 'fr', byUnit: true },
   { id: 'eveil', fr: 'Éveil scientifique', ar: 'الْإِيقَاظُ الْعِلْمِيُّ', color: '#22A45D', icon: 'eveil' },
   { id: 'islam', fr: 'Éducation islamique', ar: 'التَّرْبِيَةُ الْإِسْلَامِيَّةُ', color: '#7B5CE0', icon: 'islam' }
 ];
@@ -34,6 +34,14 @@ export const LESSONS = [
   eveilT1a, eveilT1b, eveilT1c, eveilT1d
 ];
 
+// Matières rangées par unité (comme le manuel) au lieu des trimestres.
+export const UNITS = {
+  francais: [
+    { n: 3, title: 'Mon corps', img: '🧍', color: '#FF8A3D' }
+  ]
+};
+
 export const lessonsOf = (trimester, subject) => LESSONS.filter(l => l.trimester === trimester && l.subject === subject);
+export const lessonsOfUnit = (subject, n) => LESSONS.filter(l => l.subject === subject && l.unit === n);
 export const lessonById = (id) => LESSONS.find(l => l.id === id);
 export const subjectById = (id) => SUBJECTS.find(s => s.id === id);

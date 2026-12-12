@@ -75,6 +75,10 @@ assert.match((await page.textContent('.bubble')).replace(/[\u064B-\u0652]/g, '')
 assert.ok(await page.locator('#btnLang').isHidden(), 'pas de bouton de langue pour l\'enfant');
 await shot('01-bienvenue');
 await page.fill('#obName', 'Lina');
+assert.deepEqual(await page.$$eval('.charpick button', bs => bs.map(b => b.dataset.c)), ['poupou', 'bip', 'mimi']);
+assert.equal(await page.locator('.charpick button.on').getAttribute('data-c'), 'poupou', 'Poupou choisi par défaut');
+assert.match(await page.textContent('.charpick button[data-c="poupou"]'), /بُوبُو/);
+await shot('01b-poupou');
 await page.locator('.charpick button[data-c="mimi"]').tap();
 await page.locator('#obGo').tap();
 await page.waitForSelector('.daily');
@@ -82,6 +86,36 @@ assert.match((await page.textContent('.bubble')).replace(/[\u064B-\u0652]/g, '')
 await noOverflow('accueil');
 await shot('02-accueil');
 ok('Premier lancement en arabe (RTL) : prénom + choix du personnage, accueil affiché');
+// --- Français par unité (et plus par trimestre) ---
+{
+  assert.equal(await page.locator('a.tile.unitsub[href="#/u/francais"]').count(), 1, 'tuile Français sur l\'accueil');
+  assert.match((await page.textContent('a.tile.unitsub')).replace(/[\u064B-\u0652]/g, ''), /الفرنسية/);
+  await page.locator('a.tile.unitsub').tap(); await page.waitForTimeout(350);
+  assert.equal(await page.evaluate(() => location.hash), '#/u/francais');
+  assert.equal(await page.evaluate(() => document.documentElement.dir), 'ltr');
+  assert.equal(await page.locator('a.tile.unit').count(), 1);
+  assert.match(await page.textContent('a.tile.unit'), /Unité 3[\s\S]*Mon corps[\s\S]*3 leçon/);
+  await noOverflow('unités'); await shot('02b-unites');
+  await page.locator('a.tile.unit').tap(); await page.waitForTimeout(350);
+  assert.equal(await page.evaluate(() => location.hash), '#/u/francais/3');
+  assert.equal(await page.locator('a.tile[href^="#/l/francais"]').count(), 3);
+  assert.match(await page.textContent('.bubble'), /Unité 3 : Mon corps/);
+  assert.doesNotMatch(await page.textContent('.stack'), /Unité 3 : les sons/, 'titres sans « Unité 3 : » répété');
+  await shot('02c-unite3');
+  await page.locator('a.tile[href="#/l/francais-t1-unite3-sons"]').tap(); await page.waitForTimeout(350);
+  await page.locator('#btnBack').tap(); await page.waitForTimeout(350);
+  assert.equal(await page.evaluate(() => location.hash), '#/u/francais/3', 'retour vers l\'unité');
+  await page.locator('#btnBack').tap(); await page.waitForTimeout(350);
+  assert.equal(await page.evaluate(() => location.hash), '#/u/francais');
+  await go('#/t/1');
+  assert.equal(await page.locator('a.tile[href="#/t/1/francais"]').count(), 0, 'plus de Français dans les trimestres');
+  assert.equal(await page.locator('a.tile').count(), 4);
+  await go('#/t/1/francais'); assert.equal(await page.evaluate(() => location.hash), '#/u/francais', 'ancien lien redirigé');
+  const migr = await page.evaluate(async () => { const st = await import('/js/store.js'); const c = await import('/js/characters.js'); const old = st.S().child.character; st.S().child.character = 'nour'; const r = c.charId(); st.S().child.character = old; return r; });
+  assert.equal(migr, 'poupou', 'la chouette enregistrée devient Poupou');
+  await go('#/');
+  ok('Français par unité : tuile sur l\'accueil → Unité 3 « Mon corps » → 3 leçons ; retour vers l\'unité ; retiré des trimestres ; Poupou le perroquet remplace la chouette');
+}
 // --- Leçon de français Unité 3 : en français même si l'application est en arabe ---
 const LID = 'francais-t1-unite3';
 const lessonData = await page.evaluate(async () => (await import('/data/lessons/francais-t1-unite3.js')).default);
@@ -121,7 +155,7 @@ async function playSeries(ai, { wrongFirst = false, shotAt = null } = {}) {
   }
   await page.waitForSelector('#again');
 }
-await go('#/t/1/francais');
+await go('#/u/francais/3');
 assert.equal(await page.evaluate(() => document.documentElement.dir), 'ltr');
 await page.locator(`a[href="#/l/${LID}"]`).tap(); await page.waitForTimeout(300);
 assert.equal(await page.locator('.path .act').count(), lessonData.activities.length);
@@ -346,19 +380,19 @@ ok(`Éveil scientifique T1 : 4 leçons, ${nAct} activités jouées en entier en 
 const F1 = await playLesson('francais-t1-unite3-sons', { prefix: '47-', 1: 0, 2: 0, 3: 0, 4: 0, 6: 0 }, { fr: true });
 const F2 = await playLesson('francais-t1-unite3-corps-fruits', { prefix: '48-', 3: 3, 5: 0, 6: 0 }, { fr: true });
 { const sp = await page.evaluate(() => window.__spoken.slice(-1)[0]); assert.match(sp.lang, /^fr/); }
-await go('#/t/1/francais'); assert.equal(await page.locator('a.tile').count(), 3); await shot('49-francais-lecons');
+await go('#/u/francais/3'); assert.equal(await page.locator('a.tile').count(), 3); await shot('49-francais-lecons');
 ok(`Français T1 : 2 nouvelles leçons (sons e/eu, corps et fruits), ${F1.activities.length + F2.activities.length} activités jouées en entier en français`);
 await setLang('fr'); await go('#/'); // le reste du parcours vérifie aussi la version française (réglable par le parent)
 
 // ---------- 2. Trimestres et matières ----------
 await page.locator('a.trim').nth(1).tap(); await page.waitForTimeout(300);
-assert.equal(await page.locator('.grid2 .tile').count(), 5);
+assert.equal(await page.locator('.grid2 .tile').count(), 4, 'le Français est rangé par unité');
 await shot('03-trimestre2');
 await page.locator('a[href="#/t/2/math"]').tap(); await page.waitForTimeout(300);
 assert.equal(await page.locator('a[href="#/l/mult"]').count(), 1);
 await go('#/t/1/arabe');
 assert.match(await page.textContent('.bubble'), /bientôt/i);
-ok('3 trimestres, 5 matières, matière vide = message « bientôt »');
+ok('3 trimestres, 4 matières par trimestre + Français par unité, matière vide = message « bientôt »');
 
 // ---------- 3. Hub multiplication ----------
 await go('#/l/mult');
