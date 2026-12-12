@@ -1,8 +1,9 @@
 // Vérifie toutes les leçons génériques : structure, réponses présentes, durées justes.
 import assert from 'node:assert/strict';
 import { LESSONS, UNITS, subjectById } from '../data/curriculum.js';
+import { SCENES } from '../js/body.js';
 import { addMinutes } from '../js/time.js';
-const TYPES = ['histoire', 'texte', 'qcm', 'vf', 'relier', 'paires', 'oral', 'ordre', 'tri', 'dakhil', 'horloge'];
+const TYPES = ['histoire', 'cartes', 'touche', 'attrape', 'texte', 'qcm', 'vf', 'relier', 'paires', 'oral', 'ordre', 'tri', 'dakhil', 'horloge'];
 let n = 0;
 for (const l of LESSONS.filter(l => l.kind === 'generic')) {
   assert.ok(l.id && l.trimester && l.subject && l.title, l.id);
@@ -19,6 +20,9 @@ for (const l of LESSONS.filter(l => l.kind === 'generic')) {
     if (a.type === 'horloge') a.items.forEach(it => assert.ok(['lire', 'regler', 'mots', 'numerique'].includes(it.mode) && it.h >= 0 && it.h < 24 && it.m % 5 === 0, w));
     if (a.type === 'ordre') a.items.forEach(it => assert.ok(it.answers.length && it.words.length, w));
     if (a.type === 'ordre') a.items.forEach(it => { const nz = (x) => x.toLowerCase().replace(/[.,!?;:]/g, '').split(/\s+/).filter(Boolean).sort().join(' '); assert.equal(nz(it.words.join(' ')), nz(it.answers[0]), `${w}: ${it.answers[0]}`); });
+    if (a.type === 'attrape') a.items.forEach(it => assert.ok(it.choices.includes(it.answer) && new Set(it.choices).size === it.choices.length, `${w}: ${it.answer}`));
+    if (a.type === 'touche') a.items.forEach(it => assert.ok(SCENES[a.scene || 'corps'].parts[it.p], `${w}: ${it.p}`));
+    if (a.type === 'cartes') a.items.forEach(it => assert.ok(it.t && (it.img || SCENES.toilette.parts[it.part]), `${w}: ${it.t}`));
     if (a.type === 'histoire') { assert.ok(a.pages.length >= 2, w); a.pages.forEach((p, k) => assert.ok(p.text && p.text.trim(), `${w} page ${k + 1}`)); }
     n++;
   });

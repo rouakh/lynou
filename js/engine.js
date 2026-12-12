@@ -9,6 +9,7 @@ import { shuffle, parseSpokenNumber, speechify } from './mult/logic.js';
 import { listen, srSupported, stopSpeaking, speak } from './voice.js';
 import { clockSVG, clockSetter, digitalSetter, digitalHTML, words12, words24, readChoices, wordChoices, h12 } from './time.js';
 import { dragDrop } from './ui.js';
+import { SCENES, toiletteIcon } from './body.js';
 import { startReading, score as readScore, displayWords, canRecord, canCheck } from './reading.js';
 
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ًͯ-ْ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
@@ -31,8 +32,8 @@ const pic = (img, cls = 'pic') => `<span class="${cls}" aria-hidden="true">${img
 const cell = (x) => isPic(x) ? pic(x.img, 'pic sm') + `<span class="sr">${esc(x.label || '')}</span>` : esc(L(x));
 const plain = (x) => isPic(x) ? (x.label || '') : L(x);
 
-export const TYPE_ICON = { qcm: 'quiz', vf: 'quiz', relier: 'link', oral: 'mic', paires: 'cards', ordre: 'holes', texte: 'discover', histoire: 'book', revoir: 'repeat', tri: 'sort', dakhil: 'odd', horloge: 'clock' };
-export const SERIES = ['qcm', 'vf', 'oral', 'ordre', 'tri', 'dakhil', 'horloge'];
+export const TYPE_ICON = { qcm: 'quiz', vf: 'quiz', relier: 'link', oral: 'mic', paires: 'cards', ordre: 'holes', texte: 'discover', histoire: 'book', revoir: 'repeat', tri: 'sort', dakhil: 'odd', horloge: 'clock', touche: 'odd', cartes: 'cards', attrape: 'quiz' };
+export const SERIES = ['qcm', 'vf', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'touche', 'attrape'];
 
 export function missedOf(lessonId) { return (S().missed && S().missed[lessonId]) || []; }
 
@@ -94,6 +95,40 @@ export function run(lesson, idx, el, ctx) {
         if (!ok) $$('.choice', box).forEach((x, k) => { if (opts[k] === L(it.answer)) x.classList.add('ok'); });
         if (blank) { const s = $('.blank', box); s.textContent = L(it.answer); s.classList.add('filled'); }
         judge(ok, it.explain);
+      };
+    },
+    // Attrape le bon mot : les mots tombent du ciel, on touche celui qui va avec l'image
+    attrape(box, it, judge) {
+      const opts = shuffle(it.choices.map(c => L(c)));
+      box.innerHTML = `<div class="sky" id="sky">${opts.map((o, k) => `<button class="fw" data-k="${k}" style="--x:${8 + (k * 61) % 58}%;--d:${7 + (k % 3) * 1.5}s;--delay:-${(k * 2.3) % 7}s">${esc(o)}</button>`).join('')}</div>
+        ${it.img ? pic(it.img) : ''}<p class="qtext">${esc(t('catchQ'))}</p>`;
+      say(el, esc(t('catchQ')), { m: 'happy' });
+      let done = false;
+      $('#sky', box).onclick = (e) => {
+        const b = e.target.closest('.fw'); if (!b || done) return; done = true;
+        $('#sky', box).classList.add('stop');
+        const ok = opts[+b.dataset.k] === L(it.answer);
+        b.classList.add(ok ? 'ok' : 'ko');
+        if (!ok) $$('.fw', box).forEach((x, k) => { if (opts[k] === L(it.answer)) x.classList.add('ok'); });
+        judge(ok, it.explain || L(it.answer));
+      };
+    },
+    // Touche la bonne partie de l'image (corps, salle de bains…)
+    touche(box, it, judge, src) {
+      const sc = SCENES[(src && src.scene) || 'corps'];
+      const name = (k) => L(sc.parts[k]);
+      const want = name(it.p);
+      box.innerHTML = `<p class="qtext" id="qt">${esc(t('touchQ', { w: want }))}</p><div class="scenebox" id="sb">${sc.svg()}</div>`;
+      say(el, esc(t('touchQ', { w: want })), { m: 'happy' });
+      let done = false;
+      $('#sb', box).onclick = (e) => {
+        if (done) return;
+        const g = e.target.closest('[data-p]'); if (!g) return;
+        done = true;
+        const ok = !!e.target.closest(`[data-p="${it.p}"]`);
+        $$(`#sb [data-p="${it.p}"]`, box).forEach(x => x.classList.add('good'));
+        if (!ok) g.classList.add('bad');
+        judge(ok, ok ? want : t('touchWas', { w: name(g.dataset.p), r: want }));
       };
     },
     vf(box, it, judge) {
@@ -329,6 +364,26 @@ export function run(lesson, idx, el, ctx) {
     };
   }
 
+  // ---------- Cartes de vocabulaire : on touche, on voit et on entend ----------
+  function cartes(a) {
+    say(el, esc(t('cardsHelp')), { m: 'happy' });
+    const seen = new Set();
+    act.innerHTML = `<div class="stage stack"><div class="cardbig" id="cbig">${esc(t('cardsTap'))}</div>
+      <div class="cgrid">${a.items.map((it, k) => `<button class="vcard" data-k="${k}"><span class="vimg">${it.part ? toiletteIcon(it.part) : esc(it.img || '')}</span><b>${esc(L(it.t))}</b></button>`).join('')}</div>
+      <div class="row" style="justify-content:center"><span class="muted" id="cnt" style="font-weight:800">0 / ${a.items.length}</span>
+      <button class="btn green" id="done" disabled>${esc(t('cardsDone'))}</button></div></div>`;
+    $('.cgrid', act).onclick = (e) => {
+      const b = e.target.closest('.vcard'); if (!b) return;
+      const it = a.items[+b.dataset.k];
+      seen.add(b.dataset.k); b.classList.add('seen');
+      $('#cbig', act).innerHTML = `<span class="vimg big">${it.part ? toiletteIcon(it.part) : esc(it.img || '')}</span><b>${esc(L(it.t))}</b>${it.say ? `<span>${esc(L(it.say))}</span>` : ''}`;
+      speak(it.say ? L(it.t) + '. ' + L(it.say) : L(it.t), { lang: lang(), rate: 0.85 });
+      $('#cnt', act).textContent = `${seen.size} / ${a.items.length}`;
+      if (seen.size === a.items.length) { $('#done', act).disabled = false; sfx('ok'); }
+    };
+    $('#done', act).onclick = () => finish(1, 1);
+  }
+
   // ---------- Histoire illustrée, lue page par page (mots surlignés pendant la lecture) ----------
   function histoire(a) {
     const pages = a.pages;
@@ -500,5 +555,6 @@ export function run(lesson, idx, el, ctx) {
   else if (a.type === 'paires') paires(a.pairs);
   else if (a.type === 'texte') texte(a);
   else if (a.type === 'histoire') histoire(a);
+  else if (a.type === 'cartes') cartes(a);
   return () => { alive = false; if (coachRef) coachRef.cancel(); };
 }
