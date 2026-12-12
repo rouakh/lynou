@@ -39,6 +39,17 @@ export default {
       ]
     },
     {
+      type: 'qcm', title: 'Je comprends l\'histoire : qui ? quand ? où ? que fait… ?',
+      items: [
+        { img: '⏰', q: 'Quand se passe l\'histoire ?', choices: ['Lundi matin', 'Dimanche soir', 'Mercredi après-midi'], answer: 'Lundi matin', explain: 'C\'est lundi matin, il est six heures.' },
+        { img: '👩', q: 'Qui réveille Élyssa, Amine et Lina ?', choices: ['Amira', 'Poupou', 'Papa'], answer: 'Amira', explain: 'Amira réveille les enfants.' },
+        { img: '🚿', q: 'Où va Élyssa quand elle se lève ?', choices: ['à la salle de bains', 'à l\'école', 'au jardin'], answer: 'à la salle de bains', explain: 'Elle va à la salle de bains.' },
+        { img: '🧼', q: 'Que fait Élyssa dans la salle de bains ?', choices: ['Elle fait sa toilette.', 'Elle dort.', 'Elle mange.'], answer: 'Elle fait sa toilette.', explain: 'Elle se lave les mains et le visage et elle se peigne.' },
+        { img: '🍳', q: 'Où prend-elle son petit déjeuner ?', choices: ['dans la cuisine', 'dans la chambre', 'dans la classe'], answer: 'dans la cuisine', explain: 'Élyssa est dans la cuisine avec sa famille.' },
+        { img: '🙅‍♀️', q: 'Qui ne veut pas manger ?', choices: ['Lina', 'Élyssa', 'Amine'], answer: 'Lina', explain: 'Lina ne veut pas manger : elle joue.' }
+      ]
+    },
+    {
       type: 'vf', title: 'Vrai ou faux ?',
       items: [
         { s: 'C\'est lundi matin.', v: true, explain: 'Oui : c\'est lundi matin.' },

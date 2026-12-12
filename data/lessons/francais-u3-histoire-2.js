@@ -30,6 +30,16 @@ export default {
       ]
     },
     {
+      type: 'qcm', title: 'Je comprends l\'histoire : qui ? où ? que fait… ?',
+      items: [
+        { img: '🪥', q: 'Que cherche Élyssa ?', choices: ['sa brosse à dents', 'son peigne', 'son savon'], answer: 'sa brosse à dents', explain: 'Élyssa cherche sa brosse à dents.' },
+        { img: '🚿', q: 'Où va Élyssa pour se brosser les dents ?', choices: ['à la salle de bains', 'à la cuisine', 'à l\'école'], answer: 'à la salle de bains', explain: 'Elle va à la salle de bains.' },
+        { img: '🥣', q: 'Qui ne veut pas manger ?', choices: ['Lina', 'Maman', 'Poupou'], answer: 'Lina', explain: 'Lina ne veut pas manger.' },
+        { img: '⏰', q: 'Que dit Maman à Lina ?', choices: ['« Fais vite. Il est tard. »', '« Bonne nuit ! »', '« Va jouer ! »'], answer: '« Fais vite. Il est tard. »', explain: 'Maman dit : « Lina, fais vite. Il est tard. »' },
+        { img: '🦜', q: 'Qui a fait la bêtise ?', choices: ['Poupou', 'Lina', 'Élyssa'], answer: 'Poupou', explain: '« Encore une bêtise de Poupou ! »' }
+      ]
+    },
+    {
       type: 'vf', title: 'Vrai ou faux ?',
       items: [
         { s: 'Lina ne veut pas manger.', v: true, explain: 'Oui : Lina ne veut pas manger.' },

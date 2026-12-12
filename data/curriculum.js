@@ -14,6 +14,11 @@ import francaisU3exPoss from './lessons/francais-u3-ex-possessifs.js';
 import francaisU3exTemps from './lessons/francais-u3-ex-temps.js';
 import francaisU3exSons from './lessons/francais-u3-ex-sons-ou-eu.js';
 import francaisU3exRev from './lessons/francais-u3-ex-revision.js';
+import francaisU4h1 from './lessons/francais-u4-histoire-1.js';
+import francaisU4h2 from './lessons/francais-u4-histoire-2.js';
+import francaisU4h3 from './lessons/francais-u4-histoire-3.js';
+import francaisU4h4 from './lessons/francais-u4-histoire-4.js';
+import francaisU4h5 from './lessons/francais-u4-histoire-5.js';
 import francaisU3 from './lessons/francais-t1-unite3.js';
 import francaisU3sons from './lessons/francais-t1-unite3-sons.js';
 import francaisU3corps from './lessons/francais-t1-unite3-corps-fruits.js';
@@ -43,14 +48,15 @@ export const LESSONS = [
     objectives: { fr: ['Comprendre le sens de la multiplication', 'Connaître les tables de 0 à 10', 'Calculer vite de tête'], ar: ['فَهْمُ مَعْنَى الضَّرْبِ', 'حِفْظُ جَدَاوِلِ الضَّرْبِ مِنْ 0 إِلَى 10', 'الْحِسَابُ الذِّهْنِيُّ بِسُرْعَةٍ'] }
   },
   doubles,
-  francaisU3h1, francaisU3h2, francaisU3h3, francaisU3h4, francaisU3exCorps, francaisU3exToil, francaisU3exSens, francaisU3exBouge, francaisU3exAmis, francaisU3exPoss, francaisU3exTemps, francaisU3exSons, francaisU3exRev, francaisU3, francaisU3sons, francaisU3corps,
+  francaisU3h1, francaisU3h2, francaisU3h3, francaisU3h4, francaisU3exCorps, francaisU3exToil, francaisU3exSens, francaisU3exBouge, francaisU3exAmis, francaisU3exPoss, francaisU3exTemps, francaisU3exSons, francaisU3exRev, francaisU4h1, francaisU4h2, francaisU4h3, francaisU4h4, francaisU4h5, francaisU3, francaisU3sons, francaisU3corps,
   eveilT1a, eveilT1b, eveilT1c, eveilT1d
 ];
 
 // Matières rangées par unité (comme le manuel) au lieu des trimestres.
 export const UNITS = {
   francais: [
-    { n: 3, title: 'Mon corps', img: '🧍', color: '#FF8A3D' }
+    { n: 3, title: 'Mon corps', img: '🧍', color: '#FF8A3D' },
+    { n: 4, title: 'Dans mon assiette', img: '🍽️', color: '#3FA55B' }
   ]
 };
 

@@ -30,6 +30,16 @@ export default {
       ]
     },
     {
+      type: 'qcm', title: 'Je comprends l\'histoire : qui ? quand ? où ? que font… ?',
+      items: [
+        { img: '🕒', q: 'Quand Élyssa va-t-elle à la salle de sport ?', choices: ['l\'après-midi', 'le matin', 'la nuit'], answer: 'l\'après-midi', explain: 'L\'après-midi, Élyssa va à la salle de sport.' },
+        { img: '👦', q: 'Avec qui va Élyssa ?', choices: ['avec son frère', 'avec Maman', 'avec Poupou'], answer: 'avec son frère', explain: 'Elle va avec son frère.' },
+        { img: '🏟️', q: 'Où vont les enfants ?', choices: ['à la salle de sport', 'à la cuisine', 'à la plage'], answer: 'à la salle de sport', explain: 'Ils vont à la salle de sport.' },
+        { img: '🏃‍♀️🏃', q: 'Que font les enfants ?', choices: ['Ils courent, sautent et dansent.', 'Ils dorment.', 'Ils mangent.'], answer: 'Ils courent, sautent et dansent.', explain: 'Ils courent, ils sautent, ils dansent, puis ils jouent à la corde et au ballon.' },
+        { img: '😄', q: 'Comment sont les enfants ?', choices: ['très contents', 'tristes', 'fatigués'], answer: 'très contents', explain: 'Ils sont très contents.' }
+      ]
+    },
+    {
       type: 'qcm', title: 'Je comprends l\'histoire',
       items: [
         { img: '🕑', q: 'Quand Élyssa va-t-elle à la salle de sport ?', choices: ['l\'après-midi', 'le matin', 'la nuit'], answer: 'l\'après-midi', explain: 'L\'après-midi, Élyssa va à la salle de sport.' },

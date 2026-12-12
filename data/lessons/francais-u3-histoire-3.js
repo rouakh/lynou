@@ -31,6 +31,16 @@ export default {
       ]
     },
     {
+      type: 'qcm', title: 'Je comprends l\'histoire : qui ? où ? que fait… ?',
+      items: [
+        { img: '🛏️', q: 'Où est Élyssa ?', choices: ['dans sa chambre', 'dans la cuisine', 'à l\'école'], answer: 'dans sa chambre', explain: 'Élyssa est dans sa chambre.' },
+        { img: '🎵', q: 'Que fait Élyssa ?', choices: ['Elle s\'habille et elle chante.', 'Elle dort.', 'Elle mange.'], answer: 'Elle s\'habille et elle chante.', explain: 'Elle s\'habille et chante la comptine corporelle.' },
+        { img: '🦜', q: 'Qui écoute Élyssa ?', choices: ['Poupou', 'Maman', 'Lina'], answer: 'Poupou', explain: 'Poupou écoute Élyssa.' },
+        { img: '💬', q: 'Que fait Poupou ?', choices: ['Il bavarde.', 'Il dort.', 'Il mange.'], answer: 'Il bavarde.', explain: 'Poupou se met à bavarder.' },
+        { img: '😂', q: 'Que fait Élyssa à la fin ?', choices: ['Elle rit.', 'Elle pleure.', 'Elle court.'], answer: 'Elle rit.', explain: 'Élyssa rit.' }
+      ]
+    },
+    {
       type: 'qcm', title: 'Je complète la comptine',
       items: [
         { img: '👃', q: 'J\'ai un nez pour ___.', choices: ['sentir', 'écouter', 'manger'], answer: 'sentir', explain: 'J\'ai un nez pour sentir.' },

@@ -101,10 +101,11 @@ ok('Premier lancement en arabe (RTL) : prénom + choix du personnage, accueil af
   await page.locator('a.tile.unitsub').tap(); await page.waitForTimeout(350);
   assert.equal(await page.evaluate(() => location.hash), '#/u/francais');
   assert.equal(await page.evaluate(() => document.documentElement.dir), 'ltr');
-  assert.equal(await page.locator('a.tile.unit').count(), 1);
-  assert.match(await page.textContent('a.tile.unit'), /Unité 3[\s\S]*Mon corps[\s\S]*16 leçon/);
+  assert.equal(await page.locator('a.tile.unit').count(), 2);
+  assert.match(await page.locator('a.tile.unit').first().textContent(), /Unité 3[\s\S]*Mon corps[\s\S]*16 leçon/);
+  assert.match(await page.locator('a.tile.unit').nth(1).textContent(), /Unité 4[\s\S]*Dans mon assiette[\s\S]*5 leçon/);
   await noOverflow('unités'); await shot('02b-unites');
-  await page.locator('a.tile.unit').tap(); await page.waitForTimeout(350);
+  await page.locator('a.tile.unit').first().tap(); await page.waitForTimeout(350);
   assert.equal(await page.evaluate(() => location.hash), '#/u/francais/3');
   assert.equal(await page.locator('a.tile[href^="#/l/francais"]').count(), 16);
   assert.match(await page.textContent('.bubble'), /Unité 3 : Mon corps/);
@@ -463,6 +464,13 @@ const F2 = await playLesson('francais-t1-unite3-corps-fruits', { prefix: '48-', 
     const Lx = await playLesson(id, { prefix: '55-' + id.slice(-1) + '-' }, { fr: true });
     assert.equal(Lx.activities[0].pages.length, n, id);
   }
+  for (const [id, n] of [['francais-u4-histoire-1', 10], ['francais-u4-histoire-2', 11], ['francais-u4-histoire-3', 6], ['francais-u4-histoire-4', 11], ['francais-u4-histoire-5', 11]]) {
+    const Lx = await playLesson(id, { prefix: '67-' + id.slice(-1) + '-', 1: 0 }, { fr: true });
+    assert.equal(Lx.activities[0].pages.length, n, id);
+    assert.match(Lx.activities[1].title, /^Je comprends l'histoire/);
+  }
+  await go('#/u/francais/4'); assert.equal(await page.locator('a.tile').count(), 5); await shot('68-unite4');
+  ok('Unité 4 « Dans mon assiette » : Histoires 1 à 5 (madame Omelette, la journée d\'Élyssa) lues puis questions qui ? quand ? où ? que font ? et exercices joués');
   ok('Histoires 2, 3 et 4 : lues page par page puis tous les exercices joués (qui parle ?, comptine, il/ils, un ou plusieurs…)');
   // Exercices « Touche… » : le corps et la salle de bains
   await go('#/l/francais-u3-ex-corps/1'); await page.waitForSelector('#sb svg');
