@@ -28,7 +28,15 @@ await context.addInitScript(() => {
   window.__spoken = [];
   window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
   const ss = window.speechSynthesis;
-  ss.speak = (u) => { window.__spoken.push({ text: u.text, lang: u.lang, voice: u.voice && u.voice.name }); setTimeout(() => { u.onstart && u.onstart(); setTimeout(() => u.onend && u.onend(), 30); }, 10); };
+  ss.speak = (u) => { window.__spoken.push({ text: u.text, lang: u.lang, voice: u.voice && u.voice.name, rate: u.rate });
+    setTimeout(() => {
+      u.onstart && u.onstart();
+      if (!window.__boundary) { setTimeout(() => u.onend && u.onend(), 30); return; }
+      // voix « lente » : un événement par mot, comme Safari ou Chrome
+      const starts = []; const re = /\S+/g; let m; while ((m = re.exec(u.text))) starts.push(m.index);
+      starts.forEach((ci, k) => setTimeout(() => u.onboundary && u.onboundary({ name: 'word', charIndex: ci }), 80 * k));
+      setTimeout(() => u.onend && u.onend(), 80 * starts.length + 20);
+    }, 10); };
   ss.cancel = () => {};
   ss.getVoices = () => [{ name: 'Amélie', lang: 'fr-FR', localService: true }, { name: 'Majed', lang: 'ar-SA', localService: true }];
   class FakeSR {
@@ -94,11 +102,11 @@ ok('Premier lancement en arabe (RTL) : prénom + choix du personnage, accueil af
   assert.equal(await page.evaluate(() => location.hash), '#/u/francais');
   assert.equal(await page.evaluate(() => document.documentElement.dir), 'ltr');
   assert.equal(await page.locator('a.tile.unit').count(), 1);
-  assert.match(await page.textContent('a.tile.unit'), /Unité 3[\s\S]*Mon corps[\s\S]*3 leçon/);
+  assert.match(await page.textContent('a.tile.unit'), /Unité 3[\s\S]*Mon corps[\s\S]*4 leçon/);
   await noOverflow('unités'); await shot('02b-unites');
   await page.locator('a.tile.unit').tap(); await page.waitForTimeout(350);
   assert.equal(await page.evaluate(() => location.hash), '#/u/francais/3');
-  assert.equal(await page.locator('a.tile[href^="#/l/francais"]').count(), 3);
+  assert.equal(await page.locator('a.tile[href^="#/l/francais"]').count(), 4);
   assert.match(await page.textContent('.bubble'), /Unité 3 : Mon corps/);
   assert.doesNotMatch(await page.textContent('.stack'), /Unité 3 : les sons/, 'titres sans « Unité 3 : » répété');
   await shot('02c-unite3');
@@ -114,7 +122,7 @@ ok('Premier lancement en arabe (RTL) : prénom + choix du personnage, accueil af
   const migr = await page.evaluate(async () => { const st = await import('/js/store.js'); const c = await import('/js/characters.js'); const old = st.S().child.character; st.S().child.character = 'nour'; const r = c.charId(); st.S().child.character = old; return r; });
   assert.equal(migr, 'poupou', 'la chouette enregistrée devient Poupou');
   await go('#/');
-  ok('Français par unité : tuile sur l\'accueil → Unité 3 « Mon corps » → 3 leçons ; retour vers l\'unité ; retiré des trimestres ; Poupou le perroquet remplace la chouette');
+  ok('Français par unité : tuile sur l\'accueil → Unité 3 « Mon corps » → 4 leçons ; retour vers l\'unité ; retiré des trimestres ; Poupou le perroquet remplace la chouette');
 }
 // --- Leçon de français Unité 3 : en français même si l'application est en arabe ---
 const LID = 'francais-t1-unite3';
@@ -319,6 +327,7 @@ async function playLesson(lid, shots = {}, { fr = false } = {}) {
     const a = L.activities[ai];
     await go(`#/l/${lid}/${ai}`);
     if (a.type === 'texte') { await page.locator('.sent').first().tap(); await page.waitForTimeout(150); await page.locator('#done').tap(); }
+    else if (a.type === 'histoire') { for (let k = 0; k < a.pages.length; k++) { await page.waitForSelector('#sn'); await page.locator('#sn').tap(); await page.waitForTimeout(60); } }
     else if (a.type === 'relier') {
       let rounds = 0;
       while (await page.locator('#again').count() === 0 && rounds < 4) {
@@ -379,8 +388,51 @@ await go('#/t/1/eveil'); assert.equal(await page.locator('a.tile').count(), 4); 
 ok(`Éveil scientifique T1 : 4 leçons, ${nAct} activités jouées en entier en arabe (classer, intrus, horloges, etc.) ; erreurs gardées pour « للمراجعة »`);
 const F1 = await playLesson('francais-t1-unite3-sons', { prefix: '47-', 1: 0, 2: 0, 3: 0, 4: 0, 6: 0 }, { fr: true });
 const F2 = await playLesson('francais-t1-unite3-corps-fruits', { prefix: '48-', 3: 3, 5: 0, 6: 0 }, { fr: true });
+// --- Histoire 1 (lecture illustrée, mots surlignés pendant la lecture) ---
+{
+  const HID = 'francais-u3-histoire-1';
+  await go('#/u/francais/3');
+  assert.deepEqual(await page.$$eval('h3.ugroup', hs => hs.map(h => h.textContent)), ['Les histoires', 'Je m\'entraîne']);
+  assert.equal(await page.locator('a.tile').first().getAttribute('href'), '#/l/' + HID, 'l\'histoire en premier');
+  assert.match(await page.textContent('a.tile >> nth=0'), /Histoire 1\s*Élyssa fait sa toilette/);
+  await shot('50-unite3-histoires');
+  await go(`#/l/${HID}/0`); await page.waitForSelector('.scene'); await page.waitForTimeout(200);
+  assert.equal(await page.textContent('#spg'), '1 / 18');
+  assert.equal(await page.locator('.storytext.title').count(), 1);
+  assert.equal(await page.locator('.sw.on').count(), await page.locator('.sw').count(), 'titre lu et surligné');
+  { const sp = await page.evaluate(() => window.__spoken.slice(-1)[0]); assert.equal(sp.text, 'Élyssa fait sa toilette'); assert.match(sp.lang, /^fr/); assert.ok(sp.rate < 1, 'lecture lente'); }
+  assert.ok(await page.locator('#sp').isDisabled());
+  await shot('51-histoire-titre');
+  await page.evaluate(() => { window.__boundary = true; });
+  await page.locator('#sn').tap(); await page.waitForTimeout(330);
+  const n = await page.locator('.sw').count(), lit = await page.locator('.sw.on').count();
+  assert.equal(n, 10); assert.ok(lit >= 2 && lit < n, `surlignage mot à mot pendant la lecture (${lit}/${n})`);
+  await shot('52-histoire-lecture');
+  await page.waitForTimeout(900);
+  assert.equal(await page.locator('.sw.on').count(), n, 'tous les mots surlignés à la fin');
+  await page.evaluate(() => { window.__boundary = false; });
+  await page.locator('.sw >> nth=1').tap(); await page.waitForTimeout(80);
+  assert.equal((await page.evaluate(() => window.__spoken.slice(-1)[0])).text, 'lundi', 'mot touché = mot lu');
+  await page.locator('#sp').tap(); await page.waitForTimeout(100); assert.equal(await page.textContent('#spg'), '1 / 18');
+  for (let k = 0; k < 7; k++) { await page.locator('#sn').tap(); await page.waitForTimeout(80); }
+  assert.equal(await page.textContent('#spg'), '8 / 18'); assert.equal(await page.locator('.scene .char.sp').count(), 1, 'Poupou dans la scène');
+  await page.locator('#smic').tap(); await page.waitForSelector('#coach');
+  await page.evaluate(() => { window.__nextSpeech = 'poupou est la il regarde elissa dans le miroir'; });
+  await page.locator('#rdRec').tap(); await page.waitForSelector('#rdStop'); await page.waitForTimeout(300);
+  await page.locator('#rdStop').tap(); await page.waitForSelector('#rdmsg');
+  assert.match(await page.textContent('#rdmsg'), /Bravo/); assert.equal(await page.locator('#rdMine').count(), 1);
+  await shot('53-histoire-je-lis');
+  await page.locator('#sn').tap(); await page.waitForTimeout(100);
+  assert.equal(await page.locator('#coach').count(), 0, 'micro refermé en changeant de page');
+  assert.equal(await page.evaluate(() => window.__liveTracks()), 0, 'micro libéré');
+  for (let k = 9; k < 18; k++) { await page.locator('#sn').tap(); await page.waitForTimeout(80); }
+  assert.equal(await page.textContent('#spg'), '18 / 18'); assert.match(await page.textContent('#sn'), /Fin/);
+  await page.locator('#sn').tap(); await page.waitForSelector('#again');
+  const H1 = await playLesson(HID, { prefix: '54-', 2: 0, 4: 0 }, { fr: true });
+  ok(`Histoire 1 « Élyssa fait sa toilette » : 18 pages illustrées, lecture lente avec mots surlignés un à un, mot touché = mot lu, Poupou dans les scènes, « Je lis » au micro par page ; puis ${H1.activities.length - 1} exercices de compréhension joués`);
+}
 { const sp = await page.evaluate(() => window.__spoken.slice(-1)[0]); assert.match(sp.lang, /^fr/); }
-await go('#/u/francais/3'); assert.equal(await page.locator('a.tile').count(), 3); await shot('49-francais-lecons');
+await go('#/u/francais/3'); assert.equal(await page.locator('a.tile').count(), 4); await shot('49-francais-lecons');
 ok(`Français T1 : 2 nouvelles leçons (sons e/eu, corps et fruits), ${F1.activities.length + F2.activities.length} activités jouées en entier en français`);
 await setLang('fr'); await go('#/'); // le reste du parcours vérifie aussi la version française (réglable par le parent)
 

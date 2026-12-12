@@ -41,7 +41,7 @@ let speakingCb = null;
 export function onSpeaking(cb) { speakingCb = cb; }
 
 // Lit un texte. Renvoie une promesse résolue à la fin (ou tout de suite si la voix est coupée).
-export function speak(text, { lang = 'fr', pitch = 1, rate = 1 } = {}) {
+export function speak(text, { lang = 'fr', pitch = 1, rate = 1, onBoundary = null, onStart = null } = {}) {
   return new Promise((resolve) => {
     if (!S().settings.voice || !ttsSupported() || !text) { resolve(false); return; }
     let done = false;
@@ -53,7 +53,8 @@ export function speak(text, { lang = 'fr', pitch = 1, rate = 1 } = {}) {
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang === 'ar' ? 'ar-SA' : 'fr-FR';
       u.pitch = pitch;
       u.rate = Math.max(0.5, Math.min(1.5, rate * (S().settings.rate || 1)));
-      u.onstart = () => speakingCb && speakingCb(true);
+      u.onstart = () => { speakingCb && speakingCb(true); onStart && onStart(); };
+      if (onBoundary) u.onboundary = (e) => { if (e.name !== 'sentence') onBoundary(e.charIndex); };
       u.onend = () => end(true);
       u.onerror = () => end(false);
       speechSynthesis.speak(u);

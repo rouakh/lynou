@@ -215,10 +215,17 @@ function unitLessons(sid, n, parts) {
   const ls = lessonsOfUnit(sid, n);
   if (!sb || !u || !ls.length) return go('#/u/' + sid);
   setBar(t('unit', { n }) + ' · ' + u.title, parts);
+  const tile = (l) => {
+    const title = L(l.title).replace(/^Unité \d+ ?: ?/, '').replace(/^./, c => c.toUpperCase());
+    const [head, sub] = l.group === 'histoires' && title.includes(' : ') ? title.split(' : ') : [title, ''];
+    return `<a class="tile" href="#/l/${l.id}" style="text-decoration:none;min-height:96px">
+      <div class="row"><div class="ico" style="background:${l.group === 'histoires' ? '#EE7656' : u.color}">${ICON[l.group === 'histoires' ? 'book' : sb.icon]}</div><div><b>${esc(head)}</b>${sub ? `<div class="tsub">${esc(sub)}</div>` : ''}</div></div>
+      <div class="bar-prog"><i style="width:${Math.round(lessonProgress(l) * 100)}%"></i></div></a>`;
+  };
+  const stories = ls.filter(l => l.group === 'histoires'), rest = ls.filter(l => l.group !== 'histoires');
   app.innerHTML = `<div class="stack">${heroHTML(esc(t('unitHello', { n, t: u.title })))}
-    ${ls.map(l => `<a class="tile" href="#/l/${l.id}" style="text-decoration:none;min-height:96px">
-      <div class="row"><div class="ico" style="background:${u.color}">${ICON[sb.icon]}</div><b>${esc(L(l.title).replace(/^Unité \d+ ?: ?/, '').replace(/^./, c => c.toUpperCase()))}</b></div>
-      <div class="bar-prog"><i style="width:${Math.round(lessonProgress(l) * 100)}%"></i></div></a>`).join('')}</div>`;
+    ${stories.length ? `<h3 class="ugroup">${esc(t('stories'))}</h3>${stories.map(tile).join('')}` : ''}
+    ${rest.length && stories.length ? `<h3 class="ugroup">${esc(t('practice'))}</h3>` : ''}${rest.map(tile).join('')}</div>`;
   bindHero(app);
 }
 

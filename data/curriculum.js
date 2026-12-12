@@ -1,6 +1,7 @@
 // Programme : trimestres, matières et leçons.
 // Pour ajouter une leçon : créer un fichier dans data/lessons/ puis l'ajouter à LESSONS ci-dessous.
 import doubles from './lessons/math-t2-doubles.js';
+import francaisU3h1 from './lessons/francais-u3-histoire-1.js';
 import francaisU3 from './lessons/francais-t1-unite3.js';
 import francaisU3sons from './lessons/francais-t1-unite3-sons.js';
 import francaisU3corps from './lessons/francais-t1-unite3-corps-fruits.js';
@@ -30,7 +31,7 @@ export const LESSONS = [
     objectives: { fr: ['Comprendre le sens de la multiplication', 'Connaître les tables de 0 à 10', 'Calculer vite de tête'], ar: ['فَهْمُ مَعْنَى الضَّرْبِ', 'حِفْظُ جَدَاوِلِ الضَّرْبِ مِنْ 0 إِلَى 10', 'الْحِسَابُ الذِّهْنِيُّ بِسُرْعَةٍ'] }
   },
   doubles,
-  francaisU3, francaisU3sons, francaisU3corps,
+  francaisU3h1, francaisU3, francaisU3sons, francaisU3corps,
   eveilT1a, eveilT1b, eveilT1c, eveilT1d
 ];
 

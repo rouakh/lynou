@@ -4,9 +4,9 @@
 import { S, save, addXp, recordActivity } from './store.js';
 import { t, L, lang, pick } from './i18n.js';
 import { esc, $, $$, eqs, starsHTML, confetti, sfx, keypad, ICON, sleep } from './ui.js';
-import { heroHTML, bindHero, say, talk } from './characters.js';
+import { heroHTML, bindHero, say, talk, svg } from './characters.js';
 import { shuffle, parseSpokenNumber, speechify } from './mult/logic.js';
-import { listen, srSupported, stopSpeaking } from './voice.js';
+import { listen, srSupported, stopSpeaking, speak } from './voice.js';
 import { clockSVG, clockSetter, digitalSetter, digitalHTML, words12, words24, readChoices, wordChoices, h12 } from './time.js';
 import { dragDrop } from './ui.js';
 import { startReading, score as readScore, displayWords, canRecord, canCheck } from './reading.js';
@@ -31,7 +31,7 @@ const pic = (img, cls = 'pic') => `<span class="${cls}" aria-hidden="true">${img
 const cell = (x) => isPic(x) ? pic(x.img, 'pic sm') + `<span class="sr">${esc(x.label || '')}</span>` : esc(L(x));
 const plain = (x) => isPic(x) ? (x.label || '') : L(x);
 
-export const TYPE_ICON = { qcm: 'quiz', vf: 'quiz', relier: 'link', oral: 'mic', paires: 'cards', ordre: 'holes', texte: 'discover', revoir: 'repeat', tri: 'sort', dakhil: 'odd', horloge: 'clock' };
+export const TYPE_ICON = { qcm: 'quiz', vf: 'quiz', relier: 'link', oral: 'mic', paires: 'cards', ordre: 'holes', texte: 'discover', histoire: 'book', revoir: 'repeat', tri: 'sort', dakhil: 'odd', horloge: 'clock' };
 export const SERIES = ['qcm', 'vf', 'oral', 'ordre', 'tri', 'dakhil', 'horloge'];
 
 export function missedOf(lessonId) { return (S().missed && S().missed[lessonId]) || []; }
@@ -329,6 +329,59 @@ export function run(lesson, idx, el, ctx) {
     };
   }
 
+  // ---------- Histoire illustrée, lue page par page (mots surlignés pendant la lecture) ----------
+  function histoire(a) {
+    const pages = a.pages;
+    let pg = 0, token = 0, coach = null;
+    say(el, esc(t('stHelp')), { m: 'happy', speakNow: false });
+    const scene = (p) => `<div class="scene" style="background:${p.bg || '#FFF1D6'}">${p.poupou ? `<div class="char sp">${svg('poupou')}</div>` : ''}<span class="sem">${p.scene || ''}</span></div>`;
+    const tokens = (text) => { const out = []; const re = /\S+/g; let m; while ((m = re.exec(text))) out.push({ w: m[0], at: m.index }); return out; };
+    const draw = () => {
+      const p = pages[pg];
+      if (coach) { coach.cancel(); coach = null; }
+      const tk = tokens(L(p.text));
+      act.innerHTML = `<div class="story stack">
+        ${scene(p)}
+        <div class="storytext ${p.title ? 'title' : ''}" id="st">${tk.map((x, k) => `<button class="sw" data-k="${k}">${esc(x.w)}</button>`).join(' ')}</div>
+        <div class="row" style="justify-content:center"><button class="btn blue" id="sl">${ICON.play} ${esc(t('stListen'))}</button>
+          <button class="btn coral big" id="sn">${esc(pg === pages.length - 1 ? t('stEnd') : t('stNext'))} ${pg === pages.length - 1 ? '✔' : '➜'}</button></div>
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <button class="btn ghost small" id="sp" ${pg === 0 ? 'disabled' : ''}>⬅ ${esc(t('stPrev'))}</button>
+          <span class="muted" style="font-weight:800" id="spg">${pg + 1} / ${pages.length}</span>
+          <button class="btn ghost small" id="smic">${ICON.mic} ${esc(t('stMic'))}</button></div>
+        <div id="cw"><i></i></div></div>`;
+      const words = $$('.sw', act);
+      const lit = (k) => words.forEach((b, j) => b.classList.toggle('on', j <= k));
+      const read = async () => {
+        const my = ++token; lit(-1);
+        let timer = null, byBoundary = false;
+        const startTimer = () => {
+          let k = 0;
+          const step = () => { if (my !== token || byBoundary || k >= tk.length) return; lit(k); timer = setTimeout(step, 140 + tk[k].w.length * 65); k++; };
+          step();
+        };
+        const ok = await speak(L(p.text), { lang: lang(), rate: 0.85,
+          onStart: () => { if (my === token) startTimer(); },
+          onBoundary: (ci) => { if (my !== token) return; byBoundary = true; clearTimeout(timer); let k = -1; tk.forEach((x, j) => { if (x.at <= ci) k = j; }); lit(k); } });
+        clearTimeout(timer);
+        if (my === token && alive) lit(tk.length - 1);
+        return ok;
+      };
+      $('#sl', act).onclick = () => { stopSpeaking(); read(); };
+      $('#st', act).onclick = (e) => { const b = e.target.closest('.sw'); if (!b) return; token++; b.classList.add('on'); speak(b.textContent.replace(/[.,:;!?]+$/, ''), { lang: lang(), rate: 0.8 }); };
+      $('#sn', act).onclick = () => { token++; stopSpeaking(); if (pg < pages.length - 1) { pg++; sfx('tap'); draw(); } else { if (coach) coach.cancel(); finish(1, 1); } };
+      $('#sp', act).onclick = () => { if (pg > 0) { token++; stopSpeaking(); pg--; draw(); } };
+      $('#smic', act).onclick = () => {
+        if (coach) return;
+        $('#smic', act).disabled = true;
+        coach = coachRef = readingCoach([L(p.text)], $('#cw', act), () => { token++; });
+        $('#coach', act).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      };
+      read();
+    };
+    draw();
+  }
+
   // ---------- Lecture d'un texte (lu par le personnage) ----------
   function texte(a) {
     const sentences = L(a.text).match(/[^.!?؟]+[.!?؟]+/g)?.map(s => s.trim()) || [L(a.text)];
@@ -374,7 +427,7 @@ export function run(lesson, idx, el, ctx) {
       }).join(' ');
     };
     const draw = (state, res, msg = '') => {
-      box.innerHTML = `<div class="coachhead">${ICON.mic}<b>${esc(t('rdTitle'))}</b><span class="muted small">${esc(t('rdPhrase', { n: cur + 1, t: sentences.length }))}</span></div>
+      box.innerHTML = `<div class="coachhead">${ICON.mic}<b>${esc(t('rdTitle'))}</b>${sentences.length > 1 ? `<span class="muted small">${esc(t('rdPhrase', { n: cur + 1, t: sentences.length }))}</span>` : ''}</div>
         <div class="coachsent ${state === 'rec' ? 'rec' : ''}" id="cs">${sentHTML(res)}</div>
         ${msg ? `<div class="feedback ${res && res.ok >= res.total * 0.5 ? 'ok' : 'ko'}" id="rdmsg"><b>${esc(msg)}</b></div>` : ''}
         <div class="row" style="justify-content:center">
@@ -446,5 +499,6 @@ export function run(lesson, idx, el, ctx) {
   } else if (a.type === 'relier') relier(a.pairs);
   else if (a.type === 'paires') paires(a.pairs);
   else if (a.type === 'texte') texte(a);
+  else if (a.type === 'histoire') histoire(a);
   return () => { alive = false; if (coachRef) coachRef.cancel(); };
 }
