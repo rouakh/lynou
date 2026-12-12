@@ -370,3 +370,16 @@ pre.code{background:#1E2A44;color:#fff;border-radius:14px;padding:12px;overflow-
 .choices.pics{grid-template-columns:repeat(3,1fr)}
 .choice.picch{padding:4px;min-height:96px}.choice.picch .pic{font-size:44px}.choice.picch svg{width:100%;height:auto;max-height:110px}
 .vimg svg{width:100%;height:auto;max-height:110px}
+/* v1.13 : bulles et assiette */
+.pond{position:relative;height:300px;overflow:hidden;border-radius:22px;border:4px solid #3FA5A0;background:linear-gradient(#BFF0E8,#5CC3D6)}
+.bub{position:absolute;bottom:-90px;left:var(--x);width:96px;height:96px;border-radius:50%;border:3px solid rgba(255,255,255,.9);background:radial-gradient(circle at 30% 30%,#fff 0 12%,hsla(var(--h),80%,80%,.85) 40%,hsla(var(--h),70%,60%,.75));font:inherit;font-weight:800;font-size:17px;color:var(--ink);padding:4px;line-height:1.1;cursor:pointer;animation:rise var(--d) linear var(--delay) infinite}
+@keyframes rise{from{transform:translateY(0)}to{transform:translateY(-400px)}}
+.pond.stop .bub{animation-play-state:paused}
+.bub.pop{background:#22A45D;color:#fff;transform:scale(1.15)}.bub.ok{background:#22A45D;color:#fff}.bub.ko{background:#E94B5F;color:#fff}
+@media (prefers-reduced-motion:reduce){.bub{animation-duration:calc(var(--d) * 2)}}
+.plate{margin:6px auto;width:210px;height:210px;border-radius:50%;background:radial-gradient(#fff 0 55%,#E8EEF3 56% 64%,#fff 65%);box-shadow:0 6px 0 #C9D3DC;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;gap:4px;padding:30px}
+.plate-empty{font-size:44px;opacity:.35}.pfood{font-size:40px;animation:dropin .25s}
+@keyframes dropin{from{transform:translateY(-30px);opacity:0}}
+.shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.food{border-radius:16px;background:#fff;box-shadow:0 4px 0 var(--line);padding:6px;display:flex;flex-direction:column;align-items:center;font:inherit;font-size:15px}
+.food .fimg{font-size:34px}.food.on{outline:4px solid #4A90D9}.food.good{background:var(--green-l)}.food.bad{background:var(--red-l)}

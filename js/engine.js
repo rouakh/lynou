@@ -33,8 +33,8 @@ const imgH = (x) => !x ? '' : String(x).trim().startsWith('<svg') ? x : esc(x);
 const cell = (x) => isPic(x) ? pic(x.img, 'pic sm') + `<span class="sr">${esc(x.label || '')}</span>` : esc(L(x));
 const plain = (x) => isPic(x) ? (x.label || '') : L(x);
 
-export const TYPE_ICON = { qcm: 'quiz', vf: 'quiz', relier: 'link', oral: 'mic', paires: 'cards', ordre: 'holes', texte: 'discover', histoire: 'book', revoir: 'repeat', tri: 'sort', dakhil: 'odd', horloge: 'clock', touche: 'odd', cartes: 'cards', attrape: 'quiz', trou: 'holes', ecris: 'holes' };
-export const SERIES = ['qcm', 'vf', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'touche', 'attrape', 'trou', 'ecris'];
+export const TYPE_ICON = { qcm: 'quiz', vf: 'quiz', relier: 'link', oral: 'mic', paires: 'cards', ordre: 'holes', texte: 'discover', histoire: 'book', revoir: 'repeat', tri: 'sort', dakhil: 'odd', horloge: 'clock', touche: 'odd', cartes: 'cards', attrape: 'quiz', trou: 'holes', ecris: 'holes', bulles: 'quiz', assiette: 'sort' };
+export const SERIES = ['qcm', 'vf', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'touche', 'attrape', 'trou', 'ecris', 'bulles', 'assiette'];
 
 export function missedOf(lessonId) { return (S().missed && S().missed[lessonId]) || []; }
 
@@ -177,6 +177,56 @@ export function run(lesson, idx, el, ctx) {
       };
       $('#sl', box).onclick = (e) => { const x = e.target.closest('.slot'); if (!x || done || x.classList.contains('given')) return; slots[+x.dataset.s] = null; sync(); };
       $('#clr', box).onclick = () => { if (done) return; slots.forEach((x, k) => { if (!given.includes(k)) slots[k] = null; }); sync(); };
+    },
+    // Bulles : Poupou dit un mot, on éclate la bulle qui porte ce mot (écoute seule).
+    bulles(box, it, judge) {
+      const word = L(it.answer);
+      const opts = shuffle(it.choices.map(c => L(c)));
+      box.innerHTML = `<div class="row" style="justify-content:center"><button class="btn blue small" id="hear">🔊 ${esc(t('stListen'))}</button></div>
+        <div class="pond" id="pond">${opts.map((o, k) => `<button class="bub" data-k="${k}" style="--x:${6 + (k * 23) % 70}%;--d:${6 + (k % 3) * 1.4}s;--delay:-${(k * 1.7) % 6}s;--h:${(k * 67) % 360}">${esc(o)}</button>`).join('')}</div>`;
+      say(el, esc(t('bullesQ')), { speakText: t('bullesQ') + ' … ' + word, m: 'happy' });
+      $('#hear', box).onclick = () => talk(el.querySelector('.hero'), word);
+      let done = false;
+      $('#pond', box).onclick = (e) => {
+        const b = e.target.closest('.bub'); if (!b || done) return; done = true;
+        $('#pond', box).classList.add('stop');
+        const ok = opts[+b.dataset.k] === word;
+        b.classList.add(ok ? 'pop' : 'ko');
+        if (!ok) $$('.bub', box).forEach((x, k) => { if (opts[k] === word) x.classList.add('ok'); });
+        judge(ok, it.explain || word, '', word);
+      };
+    },
+    // Prépare l'assiette : on pose dans l'assiette les aliments demandés, puis on vérifie.
+    assiette(box, it, judge, src) {
+      const foods = src.foods;
+      const want = new Set(it.want);
+      const on = new Set();
+      const order = L(it.say);
+      box.innerHTML = `<div class="row" style="justify-content:center"><button class="btn blue small" id="hear">🔊 ${esc(t('stListen'))}</button></div>
+        <p class="qtext" id="qt">${esc(order)}</p>
+        <div class="plate" id="plate"><span class="plate-empty">🍽️</span></div>
+        <div class="shelf" id="shelf">${foods.map(f => `<button class="food" data-k="${esc(f.k)}"><span class="fimg">${esc(f.img)}</span><b>${esc(L(f.t))}</b></button>`).join('')}</div>
+        <div class="row" style="justify-content:center"><button class="btn green" id="chk" disabled>${t('check')}</button></div>`;
+      say(el, esc(order), { m: 'happy' });
+      $('#hear', box).onclick = () => talk(el.querySelector('.hero'), order);
+      let done = false;
+      const sync = () => {
+        $('#plate', box).innerHTML = on.size ? [...on].map(k => `<span class="pfood">${esc(foods.find(f => f.k === k).img)}</span>`).join('') : '<span class="plate-empty">🍽️</span>';
+        $$('.food', box).forEach(b => b.classList.toggle('on', on.has(b.dataset.k)));
+        $('#chk', box).disabled = !on.size;
+      };
+      $('#shelf', box).onclick = (e) => {
+        const b = e.target.closest('.food'); if (!b || done) return;
+        const k = b.dataset.k; on.has(k) ? on.delete(k) : on.add(k);
+        sfx('tap'); talk(el.querySelector('.hero'), L(foods.find(f => f.k === k).t)); sync();
+      };
+      $('#chk', box).onclick = () => {
+        if (done) return; done = true;
+        const ok = on.size === want.size && [...on].every(k => want.has(k));
+        $$('.food', box).forEach(b => { b.disabled = true; if (want.has(b.dataset.k)) b.classList.add('good'); else if (on.has(b.dataset.k)) b.classList.add('bad'); });
+        $('#chk', box).disabled = true;
+        judge(ok, it.explain || order);
+      };
     },
     // Touche la bonne partie de l'image (corps, salle de bains…)
     touche(box, it, judge, src) {

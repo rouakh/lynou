@@ -9,7 +9,7 @@ import { ACTS } from './mult/activities.js';
 import { LESSONS, subjectById } from '../data/curriculum.js';
 import { missedOf } from './engine.js';
 
-export const VERSION = '1.12.0';
+export const VERSION = '1.13.0';
 let unlocked = false;
 
 export function renderParent(el, ctx) {

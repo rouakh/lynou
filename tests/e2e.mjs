@@ -102,12 +102,12 @@ ok('Premier lancement en arabe (RTL) : prénom + choix du personnage, accueil af
   assert.equal(await page.evaluate(() => location.hash), '#/u/francais');
   assert.equal(await page.evaluate(() => document.documentElement.dir), 'ltr');
   assert.equal(await page.locator('a.tile.unit').count(), 2);
-  assert.match(await page.locator('a.tile.unit').first().textContent(), /Unité 3[\s\S]*Mon corps[\s\S]*16 leçon/);
-  assert.match(await page.locator('a.tile.unit').nth(1).textContent(), /Unité 4[\s\S]*Dans mon assiette[\s\S]*9 leçon/);
+  assert.match(await page.locator('a.tile.unit').first().textContent(), /Unité 3[\s\S]*Mon corps[\s\S]*17 leçon/);
+  assert.match(await page.locator('a.tile.unit').nth(1).textContent(), /Unité 4[\s\S]*Dans mon assiette[\s\S]*10 leçon/);
   await noOverflow('unités'); await shot('02b-unites');
   await page.locator('a.tile.unit').first().tap(); await page.waitForTimeout(350);
   assert.equal(await page.evaluate(() => location.hash), '#/u/francais/3');
-  assert.equal(await page.locator('a.tile[href^="#/l/francais"]').count(), 16);
+  assert.equal(await page.locator('a.tile[href^="#/l/francais"]').count(), 17);
   assert.match(await page.textContent('.bubble'), /Unité 3 : Mon corps/);
   assert.doesNotMatch(await page.textContent('.stack'), /Unité 3 : les sons/, 'titres sans « Unité 3 : » répété');
   await shot('02c-unite3');
@@ -324,6 +324,13 @@ async function answerAny(type, it, src, wrong = false) {
       const p = wrong ? (it.parts[k] === 'a' ? 'i' : 'a') : it.parts[k];
       await page.locator(`#ky .key[data-i="${keys.indexOf(p)}"]`).tap();
     }
+  } else if (type === 'bulles') {
+    const w = wrong ? it.choices.find(c => c !== it.answer) : it.answer;
+    await page.evaluate((w) => [...document.querySelectorAll('#pond .bub')].find(b => b.textContent === w).click(), w);
+  } else if (type === 'assiette') {
+    const ks = wrong ? [src.foods.find(f => !it.want.includes(f.k)).k] : it.want;
+    for (const k of ks) await page.locator(`#shelf .food[data-k="${k}"]`).tap();
+    await page.locator('#chk').tap();
   } else if (type === 'attrape') {
     const w = wrong ? it.choices.find(c => c !== it.answer) : it.answer;
     await page.evaluate((w) => [...document.querySelectorAll('#sky .fw')].find(b => b.textContent === w).click(), w);
@@ -374,7 +381,7 @@ async function playLesson(lid, shots = {}, { fr = false } = {}) {
         await page.waitForSelector('#box[data-key]');
         const [, ii] = (await page.getAttribute('#box', 'data-key')).split(':').map(Number);
         const it = a.items[ii];
-        const wrong = i === 0 && ['tri', 'horloge', 'dakhil', 'touche', 'attrape', 'trou', 'ecris'].includes(a.type) && ai % 2 === 0;
+        const wrong = i === 0 && ['tri', 'horloge', 'dakhil', 'touche', 'attrape', 'trou', 'ecris', 'bulles', 'assiette'].includes(a.type) && ai % 2 === 0;
         if (shots[ai] === i && !wrong) await shot(shots.prefix + ai + '-q');
         await answerAny(a.type, it, a, wrong);
         const fb = noTash(await page.textContent('#gfb'));
@@ -470,7 +477,10 @@ const F2 = await playLesson('francais-t1-unite3-corps-fruits', { prefix: '48-', 
     assert.match(Lx.activities[1].title, /^Je comprends l'histoire/);
   }
   for (const [id, sh] of [['francais-u4-ex-repas', { prefix: '69-', cards: 0, 3: 0 }], ['francais-u4-ex-assiette', { prefix: '70-', cards: 0, 3: 0, 5: 0 }], ['francais-u4-ex-du-de-la', { prefix: '71-', 1: 2 }], ['francais-u4-ex-journee', { prefix: '72-' }]]) await playLesson(id, sh, { fr: true });
-  await go('#/u/francais/4'); assert.equal(await page.locator('a.tile[href^="#/l/"]').count(), 9);
+  await playLesson('francais-u3-jeux', { prefix: '73-', 0: 1 }, { fr: true });
+  await playLesson('francais-u4-jeux', { prefix: '74-', 0: 1, 1: 1 }, { fr: true });
+  ok('Les jeux de Poupou (unités 3 et 4) : bulles à éclater en écoutant, « Poupou dit, touche ! », préparer l\'assiette, mémoire, mots qui tombent — joués en entier');
+  await go('#/u/francais/4'); assert.equal(await page.locator('a.tile[href^="#/l/"]').count(), 10);
   assert.equal(await page.getAttribute('a.tile.song', 'href'), 'https://youtu.be/u6R3gW3KSpg'); await shot('68-unite4');
   ok('Unité 4 « Dans mon assiette » : Histoires 1 à 5 lues, comptine YouTube, 4 séries d\'exercices (repas, assiette, du/de la/des, ma journée) puis questions qui ? quand ? où ? que font ? et exercices joués');
   ok('Histoires 2, 3 et 4 : lues page par page puis tous les exercices joués (qui parle ?, comptine, il/ils, un ou plusieurs…)');
@@ -496,7 +506,7 @@ const F2 = await playLesson('francais-t1-unite3-corps-fruits', { prefix: '48-', 
   ok(`Exercices « Mon corps », « Ma toilette », « Mes cinq sens » et « Je bouge » (dont « Attrape le bon mot ») : cartes à toucher et écouter, « Touche : … » sur un dessin (corps : 15 parties, salle de bains : 8 objets), erreur montrée en rouge et la bonne partie en vert`);
 }
 { const sp = await page.evaluate(() => window.__spoken.slice(-1)[0]); assert.match(sp.lang, /^fr/); }
-await go('#/u/francais/3'); assert.equal(await page.locator('a.tile').count(), 16); await shot('49-francais-lecons');
+await go('#/u/francais/3'); assert.equal(await page.locator('a.tile').count(), 17); await shot('49-francais-lecons');
 ok(`Français T1 : 2 nouvelles leçons (sons e/eu, corps et fruits), ${F1.activities.length + F2.activities.length} activités jouées en entier en français`);
 await setLang('fr'); await go('#/'); // le reste du parcours vérifie aussi la version française (réglable par le parent)
 
