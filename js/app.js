@@ -3,8 +3,8 @@ import { load, save, S, addTime, persist, today } from './store.js';
 import { t, L, lang, applyDir, pick, setContentLang } from './i18n.js';
 import { esc, $, $$, ICON, starsHTML, toast, sfx, confetti } from './ui.js';
 import { heroHTML, bindHero, say, svg, CHARACTERS, charName, charId } from './characters.js';
-import { TRIMESTERS, SUBJECTS, LESSONS, UNITS, lessonsOf, lessonsOfUnit, lessonById, subjectById } from '../data/curriculum.js';
-import { CULTURE, videoInfo } from '../data/culture.js';
+import { TRIMESTERS, SUBJECTS, LESSONS, UNITS, lessonsOf, lessonsOfUnit, lessonsOfFolder, lessonById, subjectById } from '../data/curriculum.js';
+import { CULTURE, FOLDERS, folderOf, videoInfo } from '../data/culture.js';
 import { tableMastery, starsFor, weakTables, dueCount } from './srs.js';
 import { stopSpeaking, stopListening } from './voice.js';
 import * as Mult from './mult/activities.js';
@@ -47,8 +47,8 @@ function parentRoute(parts) {
   if (parts[0] === 't' && parts.length === 3) return '#/t/' + parts[1];
   if (parts[0] === 'l' && parts.length === 3) return '#/l/' + parts[1];
   if (parts[0] === 'u' && parts.length === 3) return '#/u/' + parts[1];
-  if (parts[0] === 'culture' && parts.length > 1) return '#/culture';
-  if (parts[0] === 'l') { const l = lessonById(parts[1]); return !l ? '#/' : subjectById(l.subject)?.byUnit ? `#/u/${l.subject}/${l.unit}` : `#/t/${l.trimester}/${l.subject}`; }
+  if (parts[0] === 'd' && parts.length > 2) return '#/d/' + parts[1];
+  if (parts[0] === 'l') { const l = lessonById(parts[1]); return !l ? '#/' : l.folder ? '#/d/' + l.folder : subjectById(l.subject)?.byUnit ? `#/u/${l.subject}/${l.unit}` : `#/t/${l.trimester}/${l.subject}`; }
   return '#/';
 }
 
@@ -80,8 +80,9 @@ function render() {
     if (parts[0] === 't' && parts.length === 3) return subject(+parts[1], parts[2], parts);
     if (parts[0] === 'u' && parts.length === 2) return units(parts[1], parts);
     if (parts[0] === 'u' && parts.length === 3) return unitLessons(parts[1], +parts[2], parts);
-    if (parts[0] === 'culture' && parts.length === 1) return culture(parts);
-    if (parts[0] === 'culture' && parts[1] === 'v') return cultureVideo(parts[2], parts);
+    if (parts[0] === 'culture') return go('#/d/culture');
+    if (parts[0] === 'd' && parts.length === 2) return folder(parts[1], parts);
+    if (parts[0] === 'd' && parts.length === 3) return folderVideo(parts[1], parts[2], parts);
     if (parts[0] === 'revision') { setBar(t('daily'), ['revision']); cleanup = Mult.run('revision', app, ctx); return; }
     if (parts[0] === 'parent') { setBar(t('parent'), ['parent']); cleanup = renderParent(app, ctx); return; }
     if (parts[0] === 'l') {
@@ -141,10 +142,10 @@ function home() {
         <div class="row"><div class="ico">${ICON[sb.icon]}</div><div><b>${esc(sb[lang()])}</b><div class="small">${t('byUnit')} · ${t('lessons', { n: ls.length })}</div></div></div>
         <div class="bar-prog"><i style="width:${Math.round(prog * 100)}%"></i></div></a>`;
     }).join('')}
-    <a class="tile culture" href="#/culture" style="text-decoration:none;background:#8E5BD6">
-      <div class="row"><div class="ico" style="font-size:30px">🌍</div><div><b>${t('culture')}</b><div class="small">${t('videos', { n: allVideos().length })}</div></div></div></a>
+    ${FOLDERS.map(f => `<a class="tile culture" data-f="${f.id}" href="#/d/${f.id}" style="text-decoration:none;background:${f.color}">
+      <div class="row"><div class="ico" style="font-size:30px">${f.icon}</div><div><b>${esc(f.title[lang()] || f.title.ar)}</b><div class="small">${lessonsOfFolder(f.id).length ? t('gamesN', { n: lessonsOfFolder(f.id).length }) + ' · ' : ''}${t('videos', { n: videosOf(f.id).length })}</div></div></div></a>`).join('')}
     <div class="grid3">${TRIMESTERS.map(tr => {
-      const ls = LESSONS.filter(l => l.trimester === tr.id && !subjectById(l.subject)?.byUnit);
+      const ls = LESSONS.filter(l => l.trimester === tr.id && !subjectById(l.subject)?.byUnit && !l.folder);
       const prog = ls.length ? ls.reduce((a, l) => a + lessonProgress(l), 0) / ls.length : 0;
       return `<a class="tile trim" href="#/t/${tr.id}" style="background:${tr.color};text-decoration:none">
         <b>${t('trimester', { n: tr.id })}</b><span class="small">${ls.length ? t('lessons', { n: ls.length }) : t('noLesson')}</span>
@@ -157,20 +158,28 @@ function home() {
 }
 
 function allVideos() { return [...CULTURE, ...(S().culture || [])]; }
+function videosOf(cat) { return allVideos().filter(v => folderOf(v) === cat); }
 
-function culture(parts) {
-  setBar(t('culture'), parts);
-  const vids = allVideos();
-  app.innerHTML = `<div class="stack">${heroHTML(esc(t('cultureHello')))}
-    ${vids.length ? vids.map(v => { const info = videoInfo(v.url); return `<a class="tile vid" href="#/culture/v/${encodeURIComponent(v.id)}" style="text-decoration:none;min-height:86px">
-      <div class="row"><div class="ico" style="background:#8E5BD6;font-size:28px">${info.icon}</div><div><b>${esc(v.title)}</b><div class="tsub">${esc(t('site_' + info.site))}</div></div></div></a>`; }).join('')
+function folder(cat, parts) {
+  const f = FOLDERS.find(x => x.id === cat);
+  if (!f) return go('#/');
+  setBar(f.title[lang()] || f.title.ar, parts);
+  const vids = videosOf(cat);
+  const games = lessonsOfFolder(cat);
+  app.innerHTML = `<div class="stack">${heroHTML(esc(f.hello[lang()] || f.hello.ar))}
+    ${games.map(l => `<a class="tile game" href="#/l/${l.id}" style="text-decoration:none;min-height:96px;background:${f.color};color:#fff">
+      <div class="row"><div class="ico" style="background:rgba(255,255,255,.25);font-size:30px">🎲</div><div><b>${esc(L(l.title))}</b><div class="small" style="color:#fff">${esc(t('folderGame'))}</div></div></div>
+      <div class="bar-prog"><i style="width:${Math.round(lessonProgress(l) * 100)}%"></i></div></a>`).join('')}
+    ${games.length && vids.length ? `<h3 class="ugroup">${esc(t('folderVideos'))}</h3>` : ''}
+    ${vids.length ? vids.map(v => { const info = videoInfo(v.url); return `<a class="tile vid" href="#/d/${cat}/${encodeURIComponent(v.id)}" style="text-decoration:none;min-height:86px">
+      <div class="row"><div class="ico" style="background:${f.color};font-size:28px">${info.icon}</div><div><b>${esc(v.title)}</b><div class="tsub">${esc(t('site_' + info.site))}</div></div></div></a>`; }).join('')
     : `<p class="center muted">${esc(t('noVideo'))}</p>`}</div>`;
   bindHero(app);
 }
 
-function cultureVideo(id, parts) {
-  const v = allVideos().find(x => x.id === decodeURIComponent(id || ''));
-  if (!v) return go('#/culture');
+function folderVideo(cat, id, parts) {
+  const v = videosOf(cat).find(x => x.id === decodeURIComponent(id || ''));
+  if (!v) return go('#/d/' + cat);
   setBar(v.title, parts);
   const info = videoInfo(v.url);
   app.innerHTML = `<div class="stack">
@@ -178,6 +187,7 @@ function cultureVideo(id, parts) {
       ? `<div class="vframe"><iframe src="https://www.youtube-nocookie.com/embed/${info.id}?rel=0&playsinline=1" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`
       : `<div class="card center stack"><div style="font-size:70px">${info.icon}</div><b style="font-size:22px">${esc(v.title)}</b><p class="muted">${esc(t('openOutside'))}</p></div>`}
     <a class="btn wide ${info.site === 'youtube' ? 'ghost' : 'green'}" href="${esc(v.url)}" target="_blank" rel="noopener" style="text-decoration:none" id="vOpen">▶ ${esc(t(info.site === 'youtube' ? 'openYoutube' : 'watchVideo'))}</a>
+    ${cat === 'rai' ? `<div class="card stack"><b>${esc(t('raiAsk'))}</b><p>${esc(t('raiHelp'))}</p></div>` : ''}
   </div>`;
 }
 

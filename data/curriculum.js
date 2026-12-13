@@ -25,6 +25,7 @@ import francaisU4exDu from './lessons/francais-u4-ex-du-de-la.js';
 import francaisU4exJournee from './lessons/francais-u4-ex-journee.js';
 import francaisU3jeux from './lessons/francais-u3-jeux.js';
 import francaisU4jeux from './lessons/francais-u4-jeux.js';
+import arabeRaiHakam from './lessons/arabe-rai-hakam.js';
 import francaisU3 from './lessons/francais-t1-unite3.js';
 import francaisU3sons from './lessons/francais-t1-unite3-sons.js';
 import francaisU3corps from './lessons/francais-t1-unite3-corps-fruits.js';
@@ -41,7 +42,7 @@ export const TRIMESTERS = [
 
 export const SUBJECTS = [
   { id: 'math', fr: 'Mathématiques', ar: 'الرِّيَاضِيَّاتُ', color: '#2E6BE6', icon: 'math' },
-  { id: 'arabe', fr: 'Arabe', ar: 'الْعَرَبِيَّةُ', color: '#E94B5F', icon: 'arabe' },
+  { id: 'arabe', fr: 'Arabe', ar: 'الْعَرَبِيَّةُ', color: '#E94B5F', icon: 'arabe', lang: 'ar' },
   { id: 'francais', fr: 'Français', ar: 'الْفَرَنْسِيَّةُ', color: '#FF8A3D', icon: 'francais', lang: 'fr', byUnit: true },
   { id: 'eveil', fr: 'Éveil scientifique', ar: 'الْإِيقَاظُ الْعِلْمِيُّ', color: '#22A45D', icon: 'eveil' },
   { id: 'islam', fr: 'Éducation islamique', ar: 'التَّرْبِيَةُ الْإِسْلَامِيَّةُ', color: '#7B5CE0', icon: 'islam' }
@@ -54,7 +55,7 @@ export const LESSONS = [
     objectives: { fr: ['Comprendre le sens de la multiplication', 'Connaître les tables de 0 à 10', 'Calculer vite de tête'], ar: ['فَهْمُ مَعْنَى الضَّرْبِ', 'حِفْظُ جَدَاوِلِ الضَّرْبِ مِنْ 0 إِلَى 10', 'الْحِسَابُ الذِّهْنِيُّ بِسُرْعَةٍ'] }
   },
   doubles,
-  francaisU3h1, francaisU3h2, francaisU3h3, francaisU3h4, francaisU3exCorps, francaisU3exToil, francaisU3exSens, francaisU3exBouge, francaisU3exAmis, francaisU3exPoss, francaisU3exTemps, francaisU3exSons, francaisU3exRev, francaisU3jeux, francaisU4h1, francaisU4h2, francaisU4h3, francaisU4h4, francaisU4h5, francaisU4exRepas, francaisU4exAssiette, francaisU4exDu, francaisU4exJournee, francaisU4jeux, francaisU3, francaisU3sons, francaisU3corps,
+  francaisU3h1, francaisU3h2, francaisU3h3, francaisU3h4, francaisU3exCorps, francaisU3exToil, francaisU3exSens, francaisU3exBouge, francaisU3exAmis, francaisU3exPoss, francaisU3exTemps, francaisU3exSons, francaisU3exRev, francaisU3jeux, francaisU4h1, francaisU4h2, francaisU4h3, francaisU4h4, francaisU4h5, francaisU4exRepas, francaisU4exAssiette, francaisU4exDu, francaisU4exJournee, francaisU4jeux, arabeRaiHakam, francaisU3, francaisU3sons, francaisU3corps,
   eveilT1a, eveilT1b, eveilT1c, eveilT1d
 ];
 
@@ -66,7 +67,8 @@ export const UNITS = {
   ]
 };
 
-export const lessonsOf = (trimester, subject) => LESSONS.filter(l => l.trimester === trimester && l.subject === subject);
+export const lessonsOf = (trimester, subject) => LESSONS.filter(l => l.trimester === trimester && l.subject === subject && !l.folder);
+export const lessonsOfFolder = (f) => LESSONS.filter(l => l.folder === f);
 export const lessonsOfUnit = (subject, n) => LESSONS.filter(l => l.subject === subject && l.unit === n);
 export const lessonById = (id) => LESSONS.find(l => l.id === id);
 export const subjectById = (id) => SUBJECTS.find(s => s.id === id);
