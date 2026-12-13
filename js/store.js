@@ -14,6 +14,7 @@ export function defaults() {
     missed: {},    // leçons génériques : questions ratées à revoir
     days: {},      // "AAAA-MM-JJ" -> secondes d'utilisation
     counters: { oralOk: 0, bestStreak: 0 },
+    culture: [],   // vidéos ajoutées par la maman sur cet appareil {id, title, url}
     lastRoute: ''
   };
 }

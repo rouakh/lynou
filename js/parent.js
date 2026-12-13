@@ -8,8 +8,9 @@ import { speak, voicesFor, ttsSupported, srSupported, listen, onVoices } from '.
 import { ACTS } from './mult/activities.js';
 import { LESSONS, subjectById } from '../data/curriculum.js';
 import { missedOf } from './engine.js';
+import { CULTURE, videoInfo, isVideoUrl } from '../data/culture.js';
 
-export const VERSION = '1.13.0';
+export const VERSION = '1.14.0';
 let unlocked = false;
 
 export function renderParent(el, ctx) {
@@ -79,6 +80,13 @@ function dashboard(el, ctx) {
       <div class="row"><label class="field" style="flex:1"><span>${t('pNewPin')}</span><input id="pPin" inputmode="numeric" maxlength="4" pattern="[0-9]*"></label><button class="btn small ghost" id="pPinB" style="align-self:end">${t('pSavePin')}</button></div>
     </div>
 
+    <div class="card stack" id="cultCard"><h2>🌍 ${t('pCulture')}</h2><p class="small">${esc(t('pCultureHelp'))}</p>
+      <label class="field"><span>${t('pVidTitle')}</span><input id="vT" maxlength="60" dir="auto"></label>
+      <label class="field"><span>${t('pVidUrl')}</span><input id="vU" inputmode="url" dir="ltr" placeholder="https://…"></label>
+      <button class="btn small green" id="vAdd">${t('pVidAdd')}</button>
+      <div class="stack" id="vList"></div>
+    </div>
+
     <div class="card stack"><h2>${t('pAddLesson')}</h2><p>${esc(t('pAddLessonHelp'))}</p></div>
 
     <div class="card stack"><h2>${t('pBackup')}</h2><p class="small">${esc(t('pBackupHelp'))}</p>
@@ -92,6 +100,23 @@ function dashboard(el, ctx) {
     <p class="center small muted">Lynou v${VERSION}</p>
   </div>`;
 
+  const vlist = () => {
+    const mine = s.culture || [];
+    $('#vList', el).innerHTML = [...CULTURE.map(v => ({ ...v, fixed: true })), ...mine].map(v => `<div class="row vrow"><span style="font-size:22px">${videoInfo(v.url).icon}</span><span style="flex:1;font-weight:700">${esc(v.title)}</span>${v.fixed ? `<span class="small muted">${esc(t('pVidFixed'))}</span>` : `<button class="btn small ghost" data-del="${esc(v.id)}" style="color:var(--red)">${t('pVidDel')}</button>`}</div>`).join('');
+    $$('[data-del]', el).forEach(b => b.onclick = async () => {
+      if (!(await confirmBox(t('pVidDelQ')))) return;
+      s.culture = (s.culture || []).filter(v => v.id !== b.dataset.del); save(); vlist(); toast(t('saved'));
+    });
+  };
+  vlist();
+  $('#vAdd', el).onclick = () => {
+    const url = $('#vU', el).value.trim(), title = $('#vT', el).value.trim();
+    if (!isVideoUrl(url)) { toast(t('pVidBad')); return; }
+    s.culture = s.culture || [];
+    const n = CULTURE.length + s.culture.length + 1;
+    s.culture.push({ id: 'm' + Date.now().toString(36), title: title || (lang() === 'ar' ? 'فِيدْيُو ' + n : 'Vidéo ' + n), url });
+    save(); $('#vU', el).value = ''; $('#vT', el).value = ''; vlist(); toast(t('saved')); sfx('ok');
+  };
   $('#bk', el).textContent = exportData();
   $('#pName', el).onchange = (e) => { s.child.name = e.target.value.trim().slice(0, 20); save(); toast(t('saved')); };
   $$('.charpick button', el).forEach(b => b.onclick = () => { s.child.character = b.dataset.c; save(); $$('.charpick button', el).forEach(x => x.classList.toggle('on', x === b)); toast(t('saved')); });
