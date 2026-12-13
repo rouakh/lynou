@@ -10,7 +10,7 @@ import { LESSONS, subjectById } from '../data/curriculum.js';
 import { missedOf } from './engine.js';
 import { CULTURE, FOLDERS, folderOf, videoInfo, isVideoUrl } from '../data/culture.js';
 
-export const VERSION = '1.15.0';
+export const VERSION = '1.16.0';
 let unlocked = false;
 
 export function renderParent(el, ctx) {

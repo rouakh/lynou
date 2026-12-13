@@ -68,7 +68,9 @@ function render() {
   if (parts[0] === 't' && parts[2]) sid = parts[2];
   if (parts[0] === 'u' && parts[1]) sid = parts[1];
   if (parts[0] === 'l') sid = lessonById(parts[1])?.subject;
-  setContentLang(sid ? subjectById(sid)?.lang : null);
+  // Langue imposée : par la leçon (ex. maths écrites seulement en arabe) sinon par la matière.
+  const lessonLang = parts[0] === 'l' ? lessonById(parts[1])?.lang : null;
+  setContentLang(lessonLang || (sid ? subjectById(sid)?.lang : null));
   applyDir(); refreshBar();
   if (!S().child.onboarded && parts[0] !== 'parent') return onboarding();
   S().lastRoute = location.hash; save();

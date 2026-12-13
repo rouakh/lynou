@@ -315,7 +315,8 @@ async function answerAny(type, it, src, wrong = false) {
     await page.evaluate((w) => { window.__nextSpeech = w; }, wrong ? 'مرحبا' : it.answer[0]);
     await page.locator('#mic').tap();
   } else if (type === 'trou') {
-    const ans = wrong ? [it.choices.find(c => c !== it.answers[0]), ...it.answers.slice(1)] : it.answers;
+    // erreur volontaire : on inverse les deux premiers trous (ou on prend une autre étiquette)
+    const ans = !wrong ? it.answers : it.answers.length > 1 && it.answers[0] !== it.answers[1] ? [it.answers[1], it.answers[0], ...it.answers.slice(2)] : [it.choices.find(c => c !== it.answers[0]), ...it.answers.slice(1)];
     for (const a of ans) await page.locator('#bank .wchip:not(.used)').filter({ hasText: new RegExp('^' + a + '$') }).first().tap();
   } else if (type === 'ecris') {
     const keys = it.keys || src.keys;
@@ -340,6 +341,20 @@ async function answerAny(type, it, src, wrong = false) {
     const want = wrong ? other : it.p;
     if (want === 'pieds') await page.locator('#sb [data-p="pieds"] ellipse').first().tap(); // vrai toucher au doigt
     else await page.evaluate((w) => document.querySelector(`#sb [data-p="${w}"] :is(path,circle,ellipse,rect)`).dispatchEvent(new MouseEvent('click', { bubbles: true })), want);
+  } else if (type === 'nombre') {
+    const v = String(wrong ? it.answer + 1 : it.answer);
+    for (const d of v) await page.locator(`#box .pad button[data-n="${d}"]`).tap();
+    await page.locator('#box .pad button[data-n="ok"]').tap();
+  } else if (type === 'caisse') {
+    const offer = it.money || src.money || [10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10];
+    let rest = wrong ? it.price + 10 : it.price;
+    for (const v of offer) while (rest >= v) { await page.locator(`#wal .money[data-v="${v}"]`).tap(); rest -= v; }
+    assert.equal(rest, 0, 'caisse : somme impossible ' + it.price);
+    await page.locator('#chk').tap();
+  } else if (type === 'etapes') {
+    const ks = it.steps.map((s, k) => k); if (wrong) ks.reverse();
+    for (const k of ks) await page.locator(`#sb .stepc[data-i="${k}"]`).tap();
+    await page.locator('#chk').tap();
   } else if (type === 'ordre') {
     let order = orderOf(it); if (wrong) order = [...order].reverse();
     for (const k of order) await page.locator(`#bank .wchip[data-i="${k}"]:not(.used)`).first().tap();
@@ -355,7 +370,8 @@ async function playLesson(lid, shots = {}, { fr = false } = {}) {
   for (let ai = 0; ai < L.activities.length; ai++) {
     const a = L.activities[ai];
     await go(`#/l/${lid}/${ai}`);
-    if (a.type === 'texte') { await page.locator('.sent').first().tap(); await page.waitForTimeout(150); await page.locator('#done').tap(); }
+    if (a.type === 'texte' && a.quran) { await page.waitForSelector('.quran p'); assert.equal(await page.locator('.sent').count(), 0); await page.locator('#done').tap(); }
+    else if (a.type === 'texte') { await page.locator('.sent').first().tap(); await page.waitForTimeout(150); await page.locator('#done').tap(); }
     else if (a.type === 'cartes') {
       assert.ok(await page.locator('#done').isDisabled());
       const n = await page.locator('.vcard').count(); assert.equal(n, a.items.length);
@@ -372,6 +388,19 @@ async function playLesson(lid, shots = {}, { fr = false } = {}) {
         for (const id of await page.$$eval('.lk[data-side="L"]:not(.done)', els => els.map(e => e.dataset.i))) { await page.locator(`.lk[data-side="L"][data-i="${id}"]`).tap(); await page.locator(`.lk[data-side="R"][data-i="${id}"]`).tap(); }
         rounds++; await page.waitForTimeout(900);
       }
+    } else if (a.type === 'hiwar') {
+      let k = 0, wrongDone = ai % 2 === 1;
+      for (const st of a.steps) {
+        if (st.m != null) continue;
+        await page.waitForSelector('#rep .rch', { timeout: 12000 });
+        if (shots[ai] === k) await shot(shots.prefix + ai + '-chat');
+        if (!wrongDone && st.answer != null) { const w = st.choices.find(c => c !== st.answer); await page.locator('#rep .rch', { hasText: w }).first().tap(); await page.waitForTimeout(150); assert.equal(await page.locator('#rep .rch.ko').count(), 1); wrongDone = true; }
+        const want = st.answer != null ? st.answer : st.choices[k % st.choices.length];
+        await page.locator('#rep .rch:not(.ko)', { hasText: want }).first().tap();
+        await page.waitForSelector('#rep .rch:not(.ko)', { state: 'detached' }).catch(() => {});
+        k++;
+      }
+      if (a.compose) { await page.waitForSelector('#okS', { timeout: 15000 }); if (shots.story === ai) await shot(shots.prefix + ai + '-texte'); const txt = await page.textContent('.mystory p'); assert.ok(txt.length > 100, 'texte composé'); await page.locator('#okS').tap(); }
     } else if (a.type === 'paires') {
       await page.waitForSelector('.mcard');
       const ps = await page.$$eval('.mcard', els => els.map(e => e.dataset.p)); const seen = new Set();
@@ -381,7 +410,7 @@ async function playLesson(lid, shots = {}, { fr = false } = {}) {
         await page.waitForSelector('#box[data-key]');
         const [, ii] = (await page.getAttribute('#box', 'data-key')).split(':').map(Number);
         const it = a.items[ii];
-        const wrong = i === 0 && ['tri', 'horloge', 'dakhil', 'touche', 'attrape', 'trou', 'ecris', 'bulles', 'assiette'].includes(a.type) && ai % 2 === 0;
+        const wrong = i === 0 && ['tri', 'horloge', 'dakhil', 'touche', 'attrape', 'trou', 'ecris', 'bulles', 'assiette', 'nombre', 'caisse', 'etapes'].includes(a.type) && ai % 2 === 0;
         if (shots[ai] === i && !wrong) await shot(shots.prefix + ai + '-q');
         await answerAny(a.type, it, a, wrong);
         const fb = noTash(await page.textContent('#gfb'));
@@ -846,6 +875,25 @@ await go('#/parent'); await page.waitForSelector('#vList');
 await page.locator('#vList [data-del]').tap(); await page.locator('#modal [data-v="1"]').tap(); await page.waitForTimeout(200);
 assert.equal((await state()).culture.length, 0);
 ok('Dossiers de vidéos (Culture générale, Donner son avis + jeu « le petit juge » joué en entier en arabe) : tuiles sur l\'accueil, vidéo Facebook (ouverture dans une autre fenêtre), vidéo YouTube ajoutée par la maman et lue dans l\'application, suppression');
+// ---------- 16 bis. Jeux du 2e trimestre : éveil, maths, éducation islamique ----------
+for (const [sub, n] of [['eveil', 4], ['math', 6], ['islam', 3]]) {
+  await go(`#/t/2/${sub}`); assert.equal(await page.locator('a.tile[href^="#/l/"]').count(), n, sub);
+}
+await go('#/t/2/math'); await shot('90-t2-maths');
+await page.evaluate(() => { window.__spoken.length = 0; });
+for (const [id, sh] of [
+  ['eveil-t2-ghidha-1', { prefix: '91-', cards: 1, 3: 0 }], ['eveil-t2-ghidha-2', { prefix: '92-', 2: 1 }],
+  ['eveil-t2-tanaffus', { prefix: '93-', cards: 1, 2: 0, 4: 0 }], ['eveil-t2-taqa', { prefix: '94-', 2: 1 }],
+  ['math-t2-jadwal', { prefix: '95-', 1: 0, 2: 0 }], ['math-t2-mudallaat', { prefix: '96-', cards: 0, 1: 1, 2: 1, 4: 0 }],
+  ['math-t2-nuqud', { prefix: '97-', cards: 0, 1: 0, 2: 1, 5: 0 }], ['math-t2-saa', { prefix: '98-', 4: 0 }],
+  ['islam-t2-salat', { prefix: '99-', 1: 0, 4: 0 }], ['islam-t2-akhlaq', { prefix: '100-', 1: 1, 4: 0 }], ['islam-t2-quran', { prefix: '101-', 1: 0, 2: 1 }],
+  ['arabe-intaj-matar', { prefix: '102-', 0: 3, story: 0, 2: 0 }], ['arabe-intaj-fusul', { prefix: '103-', 2: 2, story: 2 }]
+]) await playLesson(id, sh);
+await go('#/l/islam-t2-quran/0'); await page.waitForSelector('.quran p'); await shot('101-coran');
+const heard = await page.evaluate(() => window.__spoken.map(x => x.text).join(' | ').replace(/[\u064B-\u0652\u0670]/g, ''));
+for (const v of ['ودعك ربك', 'فلا تقهر', 'كل دابة', 'قطع متجاورات', 'بتحية فحيوا', 'وكونوا مع الصادقين']) assert.ok(!heard.includes(v), 'verset lu par la voix : ' + v);
+ok('Arabe : 2 leçons de production écrite (conversation sur téléphone avec Sami et Mariam, texte composé par l\'enfant, boîtes, phrases à ranger) ; 2e trimestre : 11 leçons-jeux jouées en entier (éveil : aliments, respiration, énergie ; maths : table de Pythagore, polygones, argent et caisse, litre ; éducation islamique : prières et ablutions, « petit juge », sourate Ad-Douha) — les versets ne sont jamais lus par la voix de synthèse');
+await go('#/parent'); await page.waitForSelector('#pReset');
 await page.locator('#pReset').tap(); await page.locator('#modal [data-v="1"]').tap(); await page.waitForTimeout(200);
 assert.equal((await state()).xp, 0);
 await page.fill('#bIn', backup); await page.locator('#bImp').tap(); await page.waitForTimeout(200);

@@ -40,12 +40,26 @@ export const TRIMESTERS = [
   { id: 3, color: '#7B5CE0' }
 ];
 
+import eveilT2gh1 from './lessons/eveil-t2-ghidha-1.js';
+import eveilT2gh2 from './lessons/eveil-t2-ghidha-2.js';
+import eveilT2tan from './lessons/eveil-t2-tanaffus.js';
+import eveilT2taqa from './lessons/eveil-t2-taqa.js';
+import mathT2jadwal from './lessons/math-t2-jadwal.js';
+import mathT2mud from './lessons/math-t2-mudallaat.js';
+import mathT2nuqud from './lessons/math-t2-nuqud.js';
+import mathT2saa from './lessons/math-t2-saa.js';
+import islamT2salat from './lessons/islam-t2-salat.js';
+import islamT2akhlaq from './lessons/islam-t2-akhlaq.js';
+import islamT2quran from './lessons/islam-t2-quran.js';
+
+import arabeIntajMatar from './lessons/arabe-intaj-matar.js';
+import arabeIntajFusul from './lessons/arabe-intaj-fusul.js';
 export const SUBJECTS = [
   { id: 'math', fr: 'Mathématiques', ar: 'الرِّيَاضِيَّاتُ', color: '#2E6BE6', icon: 'math' },
   { id: 'arabe', fr: 'Arabe', ar: 'الْعَرَبِيَّةُ', color: '#E94B5F', icon: 'arabe', lang: 'ar' },
   { id: 'francais', fr: 'Français', ar: 'الْفَرَنْسِيَّةُ', color: '#FF8A3D', icon: 'francais', lang: 'fr', byUnit: true },
-  { id: 'eveil', fr: 'Éveil scientifique', ar: 'الْإِيقَاظُ الْعِلْمِيُّ', color: '#22A45D', icon: 'eveil' },
-  { id: 'islam', fr: 'Éducation islamique', ar: 'التَّرْبِيَةُ الْإِسْلَامِيَّةُ', color: '#7B5CE0', icon: 'islam' }
+  { id: 'eveil', fr: 'Éveil scientifique', ar: 'الْإِيقَاظُ الْعِلْمِيُّ', color: '#22A45D', icon: 'eveil', lang: 'ar' },
+  { id: 'islam', fr: 'Éducation islamique', ar: 'التَّرْبِيَةُ الْإِسْلَامِيَّةُ', color: '#7B5CE0', icon: 'islam', lang: 'ar' }
 ];
 
 export const LESSONS = [
@@ -54,7 +68,9 @@ export const LESSONS = [
     title: { fr: 'La multiplication de 0 à 10', ar: 'الضَّرْبُ مِنْ 0 إِلَى 10' },
     objectives: { fr: ['Comprendre le sens de la multiplication', 'Connaître les tables de 0 à 10', 'Calculer vite de tête'], ar: ['فَهْمُ مَعْنَى الضَّرْبِ', 'حِفْظُ جَدَاوِلِ الضَّرْبِ مِنْ 0 إِلَى 10', 'الْحِسَابُ الذِّهْنِيُّ بِسُرْعَةٍ'] }
   },
-  doubles,
+  doubles, mathT2jadwal, mathT2mud, mathT2nuqud, mathT2saa,
+  eveilT2gh1, eveilT2gh2, eveilT2tan, eveilT2taqa,
+  islamT2salat, islamT2akhlaq, islamT2quran, arabeIntajMatar, arabeIntajFusul,
   francaisU3h1, francaisU3h2, francaisU3h3, francaisU3h4, francaisU3exCorps, francaisU3exToil, francaisU3exSens, francaisU3exBouge, francaisU3exAmis, francaisU3exPoss, francaisU3exTemps, francaisU3exSons, francaisU3exRev, francaisU3jeux, francaisU4h1, francaisU4h2, francaisU4h3, francaisU4h4, francaisU4h5, francaisU4exRepas, francaisU4exAssiette, francaisU4exDu, francaisU4exJournee, francaisU4jeux, arabeRaiHakam, francaisU3, francaisU3sons, francaisU3corps,
   eveilT1a, eveilT1b, eveilT1c, eveilT1d
 ];

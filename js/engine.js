@@ -6,6 +6,7 @@ import { t, L, lang, pick } from './i18n.js';
 import { esc, $, $$, eqs, starsHTML, confetti, sfx, keypad, ICON, sleep } from './ui.js';
 import { heroHTML, bindHero, say, talk, svg } from './characters.js';
 import { shuffle, parseSpokenNumber, speechify } from './mult/logic.js';
+import { moneySVG, fmt as fmtMoney, sumOf } from './money.js';
 import { listen, srSupported, stopSpeaking, speak } from './voice.js';
 import { clockSVG, clockSetter, digitalSetter, digitalHTML, words12, words24, readChoices, wordChoices, h12 } from './time.js';
 import { dragDrop } from './ui.js';
@@ -34,7 +35,7 @@ const cell = (x) => isPic(x) ? pic(x.img, 'pic sm') + `<span class="sr">${esc(x.
 const plain = (x) => isPic(x) ? (x.label || '') : L(x);
 
 export const TYPE_ICON = { qcm: 'quiz', vf: 'quiz', relier: 'link', oral: 'mic', paires: 'cards', ordre: 'holes', texte: 'discover', histoire: 'book', revoir: 'repeat', tri: 'sort', dakhil: 'odd', horloge: 'clock', touche: 'odd', cartes: 'cards', attrape: 'quiz', trou: 'holes', ecris: 'holes', bulles: 'quiz', assiette: 'sort' };
-export const SERIES = ['qcm', 'vf', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'touche', 'attrape', 'trou', 'ecris', 'bulles', 'assiette'];
+export const SERIES = ['qcm', 'vf', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'touche', 'attrape', 'trou', 'ecris', 'bulles', 'assiette', 'nombre', 'caisse', 'etapes'];
 
 export function missedOf(lessonId) { return (S().missed && S().missed[lessonId]) || []; }
 
@@ -87,9 +88,9 @@ export function run(lesson, idx, el, ctx) {
       const raw = shuffle(it.choices.slice());
       const opts = raw.map(c => isPic(c) ? c.label : L(c));
       const blank = qText.includes('___');
-      box.innerHTML = `${it.img ? pic(it.img) : ''}<p class="qtext" id="qt">${blank ? esc(qText).replace('___', '<span class="blank">&nbsp;?&nbsp;</span>') : eqs(qText)}</p>
+      box.innerHTML = `${it.img ? pic(it.img) : ''}<p class="qtext" id="qt">${blank ? (/^[\d\s×+−=_]+$/.test(qText) ? '<span class="mathq">' + esc(qText).replace('___', '<span class="blank">&nbsp;?&nbsp;</span>') + '</span>' : esc(qText).replace('___', '<span class="blank">&nbsp;?&nbsp;</span>')) : eqs(qText)}</p>
         <div class="choices ${picCh ? 'pics' : opts.some(o => o.length > 8) ? 'txt' : ''}">${raw.map((c, k) => `<button class="choice${isPic(c) ? ' picch' : ''}" data-k="${k}" aria-label="${esc(opts[k])}">${isPic(c) ? pic(c.img, 'pic sm') : esc(opts[k])}</button>`).join('')}</div>`;
-      say(el, esc(qText.replace('___', '…')), { speakText: it.say ? L(it.say) : qText.replace('___', '…'), m: 'happy' });
+      say(el, esc(qText.replace('___', '…')), { speakText: it.say ? L(it.say) : speechify(qText.replace('___', '…'), lang()), m: 'happy' });
       let done = false;
       $('.choices', box).onclick = (e) => {
         const b = e.target.closest('.choice'); if (!b || done) return; done = true;
@@ -117,7 +118,7 @@ export function run(lesson, idx, el, ctx) {
       };
     },
     // Glisse le bon mot : la phrase a des trous « ___ », on touche les étiquettes dans l'ordre.
-    trou(box, it, judge) {
+    trou(box, it, judge, src) {
       const parts = L(it.text).split('___');
       const ans = it.answers.map(a => L(a));
       const chips = shuffle(it.choices.map((c, i) => ({ w: L(c), i })));
@@ -142,7 +143,8 @@ export function run(lesson, idx, el, ctx) {
         const ok = got.every((g, k) => g === ans[k]);
         $$('button', box).forEach(x => { x.disabled = true; });
         $$('.hole', box).forEach((h, k) => { h.classList.add(got[k] === ans[k] ? 'good' : 'bad'); if (got[k] !== ans[k]) h.textContent = ans[k]; });
-        judge(ok, it.explain || full, '', full);
+        // Versets du Coran : pas de voix de synthèse, on lit seulement l'explication.
+        judge(ok, it.explain || full, '', src && src.quran ? undefined : full);
       };
       $('#tr', box).onclick = (e) => { const h = e.target.closest('.hole'); if (!h || done) return; filled.splice(+h.dataset.h); sync(); };
       $('#clr', box).onclick = () => { if (done) return; filled.length = 0; sync(); };
@@ -397,6 +399,88 @@ export function run(lesson, idx, el, ctx) {
     };
   };
 
+  // Clavier de chiffres : calcul mental, problème, conversion. it: { q, answer, unit?, img?, say? }
+  R.nombre = function (box, it, judge) {
+    const q = L(it.q), unit = L(it.unit || '');
+    const mathOnly = /^[\d\s×+−=؟?.]+$/.test(q);
+    box.innerHTML = `${it.img ? pic(it.img) : ''}<p class="qtext">${mathOnly ? `<span class="mathq">${esc(q.replace('؟', '?'))}</span>` : eqs(q)}</p>
+      <div class="numrow">${unit ? `<span class="numu">${esc(unit)}</span>` : ''}<div id="kp" class="kpw"></div></div>`;
+    say(el, esc(q), { speakText: speechify((it.say ? L(it.say) : q).replace(/؟|\?/g, ''), lang()), m: 'happy' });
+    let done = false;
+    keypad($('#kp', box), {
+      max: 6,
+      onSubmit: (v) => {
+        if (done) return; done = true;
+        const ok = v === +it.answer;
+        $('.display', box).textContent = String(v);
+        $('.display', box).classList.add(ok ? 'good' : 'bad');
+        $$('.pad button', box).forEach(b => { b.disabled = true; });
+        judge(ok, it.explain || `${it.answer} ${unit}`, ok ? '' : `<div>${esc(t('goodAnswer'))} <b class="eq">${esc(String(it.answer))} ${esc(unit)}</b></div>`);
+      }
+    });
+  };
+
+  // La caisse : payer le prix exact avec des pièces et des billets. it: { q, price (millimes), money?: [valeurs] }
+  R.caisse = function (box, it, judge, src) {
+    const offer = it.money || src.money || [10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10];
+    const q = L(it.q);
+    const tray = [];
+    box.innerHTML = `<p class="qtext">${esc(q)}</p>
+      <div class="pricetag">🏷️ <b>${esc(fmtMoney(it.price))}</b></div>
+      <div class="tray" id="tray"></div>
+      <p class="center total">${esc(t('total'))} : <b id="tot">0 مي</b></p>
+      <div class="wallet" id="wal">${offer.map(v => `<button class="money" data-v="${v}" aria-label="${esc(fmtMoney(v))}">${moneySVG(v)}</button>`).join('')}</div>
+      <div class="row" style="justify-content:center"><button class="btn ghost small" id="clr">${esc(t('clear'))}</button><button class="btn green" id="chk" disabled>${t('check')}</button></div>`;
+    say(el, esc(q), { speakText: q + ' … ' + t('caisseHelp'), m: 'happy' });
+    let done = false;
+    const sync = () => {
+      $('#tray', box).innerHTML = tray.length ? tray.map((v, k) => `<button class="money in" data-k="${k}">${moneySVG(v)}</button>`).join('') : `<span class="muted">${esc(t('caisseHelp'))}</span>`;
+      $('#tot', box).textContent = fmtMoney(sumOf(tray));
+      $('#chk', box).disabled = !tray.length;
+    };
+    $('#wal', box).onclick = (e) => { const b = e.target.closest('.money'); if (!b || done || tray.length >= 20) return; tray.push(+b.dataset.v); tray.sort((a, b2) => b2 - a); sfx('tap'); sync(); };
+    $('#tray', box).onclick = (e) => { const b = e.target.closest('.money'); if (!b || done) return; tray.splice(+b.dataset.k, 1); sfx('tap'); sync(); };
+    $('#clr', box).onclick = () => { if (done) return; tray.length = 0; sync(); };
+    $('#chk', box).onclick = () => {
+      if (done) return; done = true;
+      const s = sumOf(tray), ok = s === it.price;
+      $$('button', box).forEach(b => { b.disabled = true; });
+      $('#tray', box).classList.add(ok ? 'good' : 'bad');
+      judge(ok, it.explain || '', ok ? '' : `<div>${esc(t(s > it.price ? 'tooMuch' : 'tooLittle', { s: fmtMoney(s), p: fmtMoney(it.price) }))}</div>`);
+    };
+    sync();
+  };
+
+  // Les étapes dans l'ordre : on touche les cartes de la première à la dernière. it: { q, steps: [...] }
+  R.etapes = function (box, it, judge) {
+    const steps = it.steps.map(s => L(s));
+    const order = shuffle(steps.map((s, i) => i));
+    const placed = [];
+    const q = L(it.q) || t('etapesQ');
+    box.innerHTML = `${it.img ? pic(it.img) : ''}<p class="qtext">${esc(q)}</p><p class="muted center">${esc(t('etapesHelp'))}</p>
+      <ol class="steps" id="done"></ol>
+      <div class="stepbank" id="sb">${order.map(i => `<button class="stepc" data-i="${i}">${esc(steps[i])}</button>`).join('')}</div>
+      <div class="row" style="justify-content:center"><button class="btn ghost small" id="clr">${esc(t('clear'))}</button><button class="btn green" id="chk" disabled>${t('check')}</button></div>`;
+    say(el, esc(q), { speakText: q + ' … ' + t('etapesHelp'), m: 'happy' });
+    let done = false;
+    const sync = () => {
+      $('#done', box).innerHTML = placed.map((i, k) => `<li><button class="stepc on" data-k="${k}">${esc(steps[i])}</button></li>`).join('');
+      $$('#sb .stepc', box).forEach(b => b.classList.toggle('used', placed.includes(+b.dataset.i)));
+      $('#chk', box).disabled = placed.length !== steps.length;
+    };
+    $('#sb', box).onclick = (e) => { const b = e.target.closest('.stepc'); if (!b || done || b.classList.contains('used')) return; placed.push(+b.dataset.i); sfx('tap'); sync(); };
+    $('#done', box).onclick = (e) => { const b = e.target.closest('.stepc'); if (!b || done) return; placed.splice(+b.dataset.k, 1); sfx('tap'); sync(); };
+    $('#clr', box).onclick = () => { if (done) return; placed.length = 0; sync(); };
+    $('#chk', box).onclick = () => {
+      if (done) return; done = true;
+      const ok = placed.every((i, k) => i === k);
+      $$('button', box).forEach(b => { b.disabled = true; });
+      $$('#done li', box).forEach((li, k) => li.classList.add(placed[k] === k ? 'good' : 'bad'));
+      judge(ok, it.explain || '', ok ? '' : `<ol class="steps right">${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`);
+    };
+    sync();
+  };
+
   function series(list) {
     let i = 0, score = 0;
     const step = () => {
@@ -481,6 +565,81 @@ export function run(lesson, idx, el, ctx) {
   }
 
   // ---------- Cartes de vocabulaire : on touche, on voit et on entend ----------
+  // Versets du Coran : affichés seulement (la voix de synthèse ne récite pas le Coran).
+  function quran(a) {
+    say(el, esc(t('quranHelp')), { m: 'happy' });
+    act.innerHTML = `<div class="stage stack"><div class="quran">${L(a.text).split('\n').map(v => `<p>${esc(v)}</p>`).join('')}</div>
+      ${a.note ? `<p class="muted center">${esc(L(a.note))}</p>` : ''}
+      <div class="row" style="justify-content:center"><button class="btn green" id="done">${esc(t('iRead'))}</button></div></div>`;
+    $('#done', act).onclick = () => finish(1, 1);
+  }
+
+  // Conversation sur téléphone : un ami écrit, l'enfant répond en choisissant la bonne phrase.
+  // a: { who: {name, img}, compose?: titre du texte final, steps: [{ m } | { q, choices, answer?, why?, keep? }] }
+  function hiwar(a) {
+    const who = a.who || { name: 'بُوبُو', img: '🦜' };
+    const story = [];
+    let i = 0, score = 0, asked = 0, my = 0;
+    say(el, esc(L(a.help) || t('hiwarHelp')), { m: 'happy', speakNow: false });
+    act.innerHTML = `<div class="stage stack"><div class="phone">
+      <div class="phead"><span class="pav">${esc(who.img)}</span><div><b>${esc(L(who.name))}</b><small>${esc(t('online'))}</small></div><span class="pbat">📶 🔋</span></div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="replies" id="rep"></div></div></div>`;
+    const chat = $('#chat', act), rep = $('#rep', act);
+    const add = (cls, html) => { const d = document.createElement('div'); d.className = 'msg ' + cls; d.innerHTML = html; chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d; };
+    const next = async () => {
+      const tok = ++my;
+      if (!alive) return;
+      if (i >= a.steps.length) return end();
+      const st = a.steps[i];
+      if (st.m != null) {
+        const typing = add('them typing', '<span></span><span></span><span></span>');
+        await sleep(650);
+        if (!alive || tok !== my) return;
+        typing.remove();
+        add('them', esc(L(st.m)) + (st.img ? `<span class="mimg">${esc(st.img)}</span>` : ''));
+        if (st.keep) story.push(L(st.keep === true ? st.m : st.keep));
+        await Promise.race([talk(el.querySelector('.hero'), L(st.m)), sleep(L(st.m).length * 90 + 900)]);
+        if (!alive || tok !== my) return;
+        i++; return next();
+      }
+      // à l'enfant de répondre
+      asked++;
+      let first = true;
+      const opts = shuffle(st.choices.map(c => L(c)));
+      const ans = st.answer != null ? L(st.answer) : null;
+      if (st.q) add('hint', '💡 ' + esc(L(st.q)));
+      rep.innerHTML = opts.map((o, k) => `<button class="rch" data-k="${k}">${esc(o)}</button>`).join('');
+      say(el, esc(L(st.q) || t('hiwarPick')), { m: 'happy' });
+      rep.onclick = (e) => {
+        const b = e.target.closest('.rch'); if (!b) return;
+        const o = opts[+b.dataset.k];
+        if (ans != null && o !== ans) {
+          first = false; sfx('ko'); b.classList.add('ko'); b.disabled = true;
+          say(el, esc(L(st.why) || t('hiwarRetry')), { m: 'think' });
+          return;
+        }
+        if (first) score++;
+        sfx('ok'); rep.innerHTML = ''; rep.onclick = null;
+        add('me', esc(o) + ' <span class="tick">✓✓</span>');
+        if (st.keep) story.push(st.keep === true ? o : L(st.keep));
+        if (st.why && ans != null) say(el, esc(L(st.why)), { m: 'cheer', speakNow: false });
+        i++; next();
+      };
+    };
+    const end = () => {
+      if (!a.compose) return finish(score, asked || 1);
+      rep.innerHTML = `<div class="mystory"><h3>✍️ ${esc(L(a.compose))}</h3><p>${story.map(esc).join(' ')}</p>
+        <div class="row" style="justify-content:center"><button class="btn orange" id="readS">${ICON.play} ${esc(t('readAll'))}</button><button class="btn green" id="okS">${esc(t('iRead'))}</button></div></div>`;
+      chat.scrollTop = chat.scrollHeight;
+      say(el, esc(t('hiwarStory')), { m: 'cheer' });
+      $('#readS', act).onclick = () => talk(el.querySelector('.hero'), story.join(' '));
+      $('#okS', act).onclick = () => { stopSpeaking(); finish(score, asked || 1); };
+      rep.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
+    next();
+  }
+
   function cartes(a) {
     say(el, esc(t('cardsHelp')), { m: 'happy' });
     const seen = new Set();
@@ -555,6 +714,7 @@ export function run(lesson, idx, el, ctx) {
 
   // ---------- Lecture d'un texte (lu par le personnage) ----------
   function texte(a) {
+    if (a.quran) return quran(a);
     const sentences = L(a.text).match(/[^.!?؟]+[.!?؟]+/g)?.map(s => s.trim()) || [L(a.text)];
     say(el, esc(t('readHelp')), { m: 'happy', speakNow: false });
     act.innerHTML = `<div class="stage stack"><div class="readtext" id="rt">${sentences.map((s, k) => `<button class="sent" data-k="${k}">${esc(s)}</button>`).join(' ')}</div>
@@ -659,7 +819,7 @@ export function run(lesson, idx, el, ctx) {
 
   if (SERIES.includes(a.type)) {
     const list = a.items.map((it, i) => ({ type: a.type, it, key: idx + ':' + i, src: a }));
-    series(a.type === 'ordre' ? list : shuffle(list));
+    series(a.type === 'ordre' || a.keepOrder ? list : shuffle(list));
   } else if (a.type === 'revoir') {
     const list = missedOf(lesson.id).map(k => {
       const [ai, ii] = k.split(':').map(Number);
@@ -672,5 +832,6 @@ export function run(lesson, idx, el, ctx) {
   else if (a.type === 'texte') texte(a);
   else if (a.type === 'histoire') histoire(a);
   else if (a.type === 'cartes') cartes(a);
+  else if (a.type === 'hiwar') hiwar(a);
   return () => { alive = false; if (coachRef) coachRef.cancel(); };
 }

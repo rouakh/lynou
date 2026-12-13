@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { LESSONS, UNITS, subjectById } from '../data/curriculum.js';
 import { SCENES } from '../js/body.js';
 import { addMinutes } from '../js/time.js';
-const TYPES = ['histoire', 'cartes', 'touche', 'attrape', 'texte', 'qcm', 'vf', 'relier', 'paires', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'trou', 'ecris', 'bulles', 'assiette'];
+const TYPES = ['histoire', 'cartes', 'touche', 'attrape', 'texte', 'qcm', 'vf', 'relier', 'paires', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'trou', 'ecris', 'bulles', 'assiette', 'nombre', 'caisse', 'etapes', 'hiwar'];
 let n = 0;
 for (const l of LESSONS.filter(l => l.kind === 'generic')) {
   assert.ok(l.id && l.trimester && l.subject && l.title, l.id);
@@ -25,6 +25,12 @@ for (const l of LESSONS.filter(l => l.kind === 'generic')) {
     if (a.type === 'ecris') a.items.forEach(it => { assert.equal(it.parts.join(''), it.w, `${w}: ${it.w}`); it.parts.forEach((p, k) => assert.ok((it.given || []).includes(k) || (it.keys || a.keys).includes(p), `${w}: ${it.w}/${p}`)); });
     if (a.type === 'bulles') a.items.forEach(it => assert.ok(it.choices.includes(it.answer) && new Set(it.choices).size === it.choices.length, `${w}: ${it.answer}`));
     if (a.type === 'assiette') a.items.forEach(it => it.want.forEach(k => assert.ok(a.foods.some(f => f.k === k), `${w}: ${k}`)));
+    if (a.type === 'nombre') a.items.forEach(it => assert.ok(Number.isInteger(it.answer) && it.answer >= 0 && String(it.answer).length <= 6 && it.q, `${w}: ${it.q}`));
+    if (a.type === 'caisse') a.items.forEach(it => assert.ok(Number.isInteger(it.price) && it.price > 0 && it.price % 10 === 0, `${w}: ${it.price}`));
+    if (a.type === 'etapes') a.items.forEach(it => assert.ok(it.steps.length >= 2 && new Set(it.steps).size === it.steps.length, `${w}: ${it.q}`));
+    if (a.quran && a.items) a.items.forEach(it => assert.ok(it.explain, `${w}: explication obligatoire (pas de voix sur les versets)`));
+    if (a.type === 'texte' && a.quran) assert.ok(a.text.trim(), w);
+    if (a.type === 'hiwar') { assert.ok(a.steps.length >= 3, w); a.steps.forEach((st, k) => { if (st.m == null) { assert.ok(st.choices && st.choices.length >= 2 && new Set(st.choices).size === st.choices.length, `${w} étape ${k}`); if (st.answer != null) assert.ok(st.choices.includes(st.answer), `${w} étape ${k}: ${st.answer}`); if (st.answer == null) assert.ok(st.keep, `${w} étape ${k} : choix libre gardé dans le texte`); } }); }
     if (a.type === 'touche') a.items.forEach(it => assert.ok(SCENES[a.scene || 'corps'].parts[it.p], `${w}: ${it.p}`));
     if (a.type === 'cartes') a.items.forEach(it => assert.ok(it.t && (it.img || SCENES.toilette.parts[it.part]), `${w}: ${it.t}`));
     if (a.type === 'histoire') { assert.ok(a.pages.length >= 2, w); a.pages.forEach((p, k) => assert.ok(p.text && p.text.trim(), `${w} page ${k + 1}`)); }
