@@ -1,0 +1,90 @@
+/* ألعاب جداول الضرب */
+.tbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;direction:ltr}
+.tbtile{background:#fff;border-radius:var(--r);box-shadow:var(--shadow);padding:14px 10px 10px;display:grid;justify-items:center;gap:8px;text-decoration:none;color:var(--ink);border-bottom:8px solid var(--c)}
+.tbtile svg{height:120px}.tbtile:active{transform:translateY(2px)}
+.tbst{font-weight:800;font-size:18px;direction:ltr}
+.tbnav{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;direction:ltr}
+.tbnav .chip{min-width:0;padding:0;text-decoration:none;color:var(--ink)}.tbnav .chip.on{background:var(--c);border-color:var(--c);color:#fff}
+.tbask{text-align:center;font-size:26px;font-weight:800;line-height:1.3;min-height:44px}
+.tbask strong{color:var(--c);font-size:36px;line-height:1.1}
+.tbend .btn{text-decoration:none}.tbbig .stars svg{width:44px;height:44px}
+/* أبواب */
+.doors{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,auto);grid-auto-flow:column;gap:8px;direction:ltr}
+.door{position:relative;height:66px;border:3px solid var(--ink);border-radius:12px;background:#FFF8DF;perspective:600px;padding:0;color:var(--ink)}
+.door .behind{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;line-height:1}
+.door .behind b{font-size:28px;color:var(--c)}.door .behind small{font-size:12px;font-weight:600;max-width:100%;letter-spacing:-.3px;white-space:nowrap;margin-top:3px}
+.door .leaf{position:absolute;inset:0;display:grid;place-items:center;background:var(--c);color:#fff;font-size:26px;border-radius:8px;transform-origin:left;transition:transform .5s,opacity .2s .3s}
+.door .leaf i{position:absolute;right:9px;top:50%;width:9px;height:9px;margin-top:-4px;border-radius:50%;background:var(--sun)}
+.door.open .leaf{transform:rotateY(-105deg);opacity:0}
+.door.won{background:var(--green-l);border-color:var(--green)}.door.bad{background:var(--red-l);border-color:var(--red)}
+/* دودة */
+.worm{width:100%;max-width:420px;margin:0 auto;display:block;direction:ltr}
+.seg>circle{fill:#fff;stroke:var(--ink);stroke-width:4}
+.seg:not(.head):not(.full)>circle{stroke-dasharray:7 6;stroke:#8C9AB8}
+.seg text{font-size:27px;font-weight:800;fill:var(--ink)}
+.seg.full>circle{fill:var(--c)}.seg.full text{fill:#fff}
+.seg.cur>circle{fill:var(--sun);stroke:var(--ink)}
+.worm.dance .seg{animation:segup .6s ease-in-out infinite alternate}
+@keyframes segup{to{transform:translateY(-9px)}}
+.feed{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;direction:ltr}
+.ball{width:54px;height:54px;border-radius:50%;background:var(--bg);border:3px solid var(--c);font-size:22px;font-weight:800;color:var(--ink);padding:0}
+.ball.used{visibility:hidden}.ball.ko{animation:shake .35s;background:var(--red-l);border-color:var(--red)}
+/* الرقم الكبير */
+.bigd{position:relative;width:min(100%,340px);margin:0 auto;direction:ltr}
+.bigd svg{display:block;width:100%}.dfill{transition:stroke .8s}
+.dn{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:none;font-size:23px;font-weight:800;color:var(--ink);padding:0}
+.dn.ok{background:var(--c);color:#fff}.bigd.full .dn.ok{background:#fff;color:var(--ink)}
+.dn.out{color:var(--red);text-decoration:line-through;animation:shake .35s;opacity:.55}.bigd.full .dn.out{opacity:0}
+/* عجلة */
+.wheelbox svg{display:block;width:min(100%,330px);margin:0 auto;direction:ltr}
+.wheel{transition:transform 1.7s cubic-bezier(.15,.7,.2,1);transform-origin:0 0}
+.sec path{stroke:var(--ink);stroke-width:2.5}.sec .o{fill:#fff}.sec .in{fill:#FFF3C4}
+.sec.cur .o{fill:var(--sun)}.sec.full .o{fill:var(--c)}
+.sec text{font-weight:800;fill:var(--ink)}.tk{font-size:20px}.sec .tv{font-size:25px;fill:#fff}
+.hub{font-size:40px;font-weight:800;fill:#fff}
+.ch4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;direction:ltr}
+.ch4 .choice{min-height:62px;font-size:28px;padding:0}
+@media(prefers-reduced-motion:reduce){.worm .seg,.ball,.dn{animation:none!important}.door .leaf{transition:none}}
+/* وضعية مشكل */
+.mstory{background:#FFF8DF;border-radius:18px;padding:14px;display:grid;gap:10px;justify-items:center}
+.mstory p{margin:0;font-size:20px;font-weight:600;line-height:1.6;width:100%}.mpic{font-size:52px;line-height:1.1}
+.msteps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.msteps li{min-height:14px;border-radius:12px;background:var(--line);font-weight:800;font-size:18px}
+.msteps li.cur{background:var(--sun)}.msteps li.ok{background:var(--green-l);color:#105C33;padding:6px 12px}
+.choices.one{grid-template-columns:1fr}.choices .choice .eq{white-space:normal}
+/* سودوكو */
+.sdk{display:grid;grid-template-columns:repeat(4,1fr);width:min(100%,320px);margin:0 auto;border:4px solid var(--ink);border-radius:14px;overflow:hidden;direction:ltr}
+.sdk button{aspect-ratio:1;font-size:38px;background:#fff;border:1px solid var(--line);padding:0;line-height:1}
+.sdk button:nth-child(4n+2){border-right:4px solid var(--ink)}.sdk button:nth-child(n+5):nth-child(-n+8){border-bottom:4px solid var(--ink)}
+.sdk .given{background:var(--bg);opacity:1}.sdk .cur{background:var(--sun)}.sdk .ok{background:var(--green-l)}.sdk .ko{animation:shake .35s;background:var(--red-l)}
+.sdkp{display:flex;justify-content:center;gap:10px;direction:ltr}
+.sdkp button{width:66px;height:66px;font-size:38px;border-radius:16px;background:#fff;border:3px solid var(--blue);box-shadow:0 4px 0 var(--line);padding:0;line-height:1}
+/* جدول المنازل */
+.mbig{text-align:center;font-size:24px;font-weight:800;color:var(--blue)}
+.mnz{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;direction:ltr}
+.mc{display:grid;gap:6px;justify-items:center;align-content:start;background:var(--bg);border-radius:16px;padding:8px 4px;border-top:8px solid var(--c)}
+.mc b{font-size:17px}.mc button{width:100%;max-width:64px;height:46px;border-radius:12px;background:var(--c);color:#fff;font-size:28px;font-weight:800;padding:0;line-height:1}
+.mc output{font-size:42px;font-weight:800;line-height:1.1}
+.mstack{display:grid;grid-template-columns:repeat(3,14px);gap:3px;min-height:48px;align-content:start}.mstack i{width:14px;height:14px;border-radius:4px;background:var(--c)}
+.mc.good{background:var(--green-l)}.mc.bad{background:var(--red-l)}
+/* الأصابع */
+.hands{display:flex;justify-content:center;gap:16px;direction:ltr}
+.hand{display:grid;grid-template-columns:repeat(5,28px);gap:3px;align-items:end}
+.fing{height:104px;padding:0;background:none;display:flex;align-items:flex-end}
+.fing i{display:block;width:100%;height:24px;background:#F3C29B;border:3px solid var(--ink);border-bottom:0;border-radius:14px 14px 0 0;transition:height .2s}
+.fing.up i{height:calc(var(--h) + 26px);background:#FFD9B8}
+.palm{grid-column:1/-1;height:64px;margin-top:-3px;background:#FFD9B8;border:3px solid var(--ink);border-radius:8px 8px 30px 30px}
+/* آلة التصريف */
+.mach{background:var(--ink);border-radius:24px;padding:16px;color:#fff;display:grid;gap:12px;justify-items:center}
+.mtop{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.mpron,.mtime{border-radius:14px;padding:8px;text-align:center;font-weight:800;font-size:24px;background:var(--sun);color:var(--ink)}
+.mtime{background:#BFE3FF;font-size:20px;display:grid;place-content:center}.mtime.later{background:#FFC9A3}
+.mverb{margin:0;font-size:19px}.mverb b{color:var(--sun);font-size:24px}
+.mout{background:#fff;color:var(--ink);border-radius:16px;width:100%;min-height:84px;padding:8px;text-align:center;font-size:20px;font-weight:600;display:grid;place-content:center}
+.mout b{font-size:38px;line-height:1.35;color:var(--blue)}.mout.good{background:var(--green-l)}.mout.bad{background:var(--red-l)}
+.mkeys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%}
+.mkeys button,.msin{height:62px;border-radius:16px;font-size:30px;font-weight:800;background:var(--c);color:#fff;border:4px solid transparent;padding:0}
+.mkeys .on,.msin.on{border-color:#fff;transform:translateY(2px)}
+.msin{width:60%;background:#5B6785}.msin.on{background:var(--orange)}
+.boxt{color:#fff}
+.fcount{font-size:20px;direction:ltr}

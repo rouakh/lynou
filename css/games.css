@@ -1,0 +1,84 @@
+/* Les quatre jeux de chaque leçon (js/games.js) */
+.gametile{color:#fff;border-color:transparent}
+.gametile.done{border-color:#fff}
+.gametile .gico{font-size:40px;line-height:1.1}
+.gametile .small{color:#fff;font-weight:600;line-height:1.25}
+.gametile .stars{margin-top:auto;background:rgba(255,255,255,.92);border-radius:99px;padding:3px 8px}
+.choices.txt .choice{overflow-wrap:anywhere}
+.choice[disabled]{cursor:default}
+.choice.gone{opacity:.25}
+.plabel{display:block;font-size:17px;line-height:1.2;direction:inherit}
+.choices.pics .choice{font-size:17px}
+.gcard{cursor:default}
+.ghead{margin:0;font-weight:800}
+.ghint{background:#FFF1D6;border-radius:12px;padding:6px 10px;font-weight:800}
+#gfb{display:grid;gap:10px}
+#gfb .feedback b{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gscore{font-size:24px;font-weight:800;margin:0}
+.bigstars{transform:scale(1.6);margin:10px 0}
+/* quiz */
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lvl{border-radius:18px;background:var(--bg);padding:8px 4px;display:grid;justify-items:center;border:4px solid transparent}
+.lvl span{font-size:40px;line-height:1.2}.lvl.off{opacity:.55}.lvl.cur{border-color:var(--orange);background:#FFF1D6}.lvl.won{border-color:var(--green);background:var(--green-l)}
+.bigmedal{font-size:110px;line-height:1.1;animation:pop .5s}
+.qtimer{display:grid;grid-template-columns:1fr 44px;gap:10px;align-items:center}
+.qtimer b{font-size:24px;text-align:center;font-variant-numeric:tabular-nums}
+.qtimer.low .timer>i{background:var(--red)}.qtimer.low b{color:var(--red)}
+/* glisser-déposer */
+.dcards{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;min-height:64px}
+.dcard{min-height:56px;padding:6px 14px;border-radius:16px;background:var(--sun);box-shadow:0 4px 0 #D9A92A;font-size:20px;font-weight:800;line-height:1.25;touch-action:none;cursor:grab;display:grid;justify-items:center;align-content:center;gap:2px;max-width:100%}
+.dcard.sel{outline:4px solid var(--blue)}
+.dcard.used{display:none}
+.dcards.long .dcard{width:100%;font-size:18px;text-align:start;justify-items:start}
+.dcard .pic,.dput .pic{font-size:32px}
+.dzones{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dzone{border:3px dashed #9DB4DA;border-radius:18px;background:var(--bg);min-height:104px;padding:8px;display:grid;justify-items:center;align-content:center;gap:6px;text-align:center;font-weight:800;font-size:19px;line-height:1.25}
+.dzone .zl .pic{font-size:46px}.dzone .zl svg{width:64px;height:64px}
+.dzone.full{border-style:solid;border-color:var(--green);background:var(--green-l)}
+.over{background:#D5E5FF!important;border-style:solid!important}
+.dbins{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.dbin{border:3px dashed #9DB4DA;border-radius:18px;background:var(--bg);min-height:120px;padding:8px;text-align:center;font-size:19px;line-height:1.25}
+.dbin .zs{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:6px}
+.dput{background:#fff;border-radius:12px;padding:4px 10px;font-size:16px;font-weight:700;display:inline-grid;justify-items:center;box-shadow:0 2px 0 var(--line);animation:pop .25s}
+.dput .pic.sm{font-size:26px}.dput .pic.sm svg{width:34px;height:34px}
+.dhole{cursor:default}
+.shk{animation:shake .35s}
+.dragging.dcard{transform:scale(1.06)}
+/* chambre des énigmes */
+.doorbox{border-radius:22px;overflow:hidden;box-shadow:var(--shadow);line-height:0;background:#463872}
+.door{width:100%;height:auto;max-height:270px;display:block;direction:ltr;font-family:var(--font)}
+.doorbox.small .door{max-height:168px}
+.choices.pics.two{grid-template-columns:1fr 1fr}
+.toast:not(.on){visibility:hidden}
+.door .flame{animation:flick .7s infinite alternate;transform-origin:50% 100%;transform-box:fill-box}
+@keyframes flick{to{transform:scale(.9,1.12)}}
+.door .leaf{transition:transform 1s}
+.door.open .leaf.a{animation:openA 1.2s .3s both}.door.open .leaf.b{animation:openB 1.2s .3s both}
+@keyframes openA{to{transform:translateX(-84px)}}@keyframes openB{to{transform:translateX(84px)}}
+@media (prefers-reduced-motion:reduce){.door.open .leafs{display:none}}
+.game-gescape .score{align-items:center}.game-gescape .score span{display:flex;align-items:center;gap:6px}
+.digit{font-size:28px}
+.gsteps{display:grid;gap:6px;min-height:52px;border:3px dashed var(--line);border-radius:18px;padding:6px;background:var(--bg)}
+.gsteps.good{border:3px solid var(--green);background:var(--green-l)}.gsteps.bad{border:3px solid var(--red);background:var(--red-l)}
+.gsteps i{font-style:normal;color:var(--blue);margin-inline-end:8px}
+.codeslots{display:flex;justify-content:center;gap:8px;direction:ltr}
+.codeslots span{border:4px solid;border-radius:14px;padding:6px;background:#463872;line-height:0}
+.game-gescape .kpw{margin:0 auto}
+/* équipes */
+.teams{display:grid;grid-template-columns:repeat(min(var(--n),4),minmax(0,1fr));gap:8px}
+.team{background:var(--c);color:#fff;border-radius:16px;padding:6px 8px;text-align:center;display:grid;gap:0;opacity:.6;border:4px solid transparent;transition:.2s}
+.team span{font-size:15px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}.team b{font-size:30px;line-height:1.1}
+.team.on{opacity:1;border-color:var(--sun)}
+.turn{font-size:22px}.tval{white-space:nowrap}
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
+.tcard{aspect-ratio:1;border-radius:20px;background:#fff;color:var(--blue);font-size:36px;font-weight:800;box-shadow:0 5px 0 var(--line)}
+.tcard[disabled]{background:#DCE7F6;color:#8FA3C4;box-shadow:none}
+.tname{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:center}
+.tname i{width:26px;height:26px;border-radius:50%;background:var(--c)}
+.tname input{border:3px solid var(--c);border-radius:14px;padding:8px 12px;background:#fff;width:100%;font-weight:700;color:var(--ink)}
+.ranks{display:grid;gap:10px}
+.ranks div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:start;font-weight:800;font-size:20px}
+.ranks i{grid-column:1/-1;height:18px;border-radius:99px;background:var(--c);width:var(--w)}
+@media(min-width:800px){.game-gteam .tq .qtext{font-size:34px}.game-gteam .tq .choice{font-size:28px}.team b{font-size:44px}.team span{font-size:20px}}
+.game-gescape #gbank .stepc,.game-gescape .pad button:not(.ok):not(.del){background:var(--bg)}
+.gend .btn.ghost,.stage .btn.ghost{background:var(--bg)}

@@ -10,6 +10,8 @@ import { moneySVG, fmt as fmtMoney, sumOf } from './money.js';
 import { listen, srSupported, stopSpeaking, speak } from './voice.js';
 import { clockSVG, clockSetter, digitalSetter, digitalHTML, words12, words24, readChoices, wordChoices, h12 } from './time.js';
 import { dragDrop } from './ui.js';
+import { PLUS, plusTypes } from './types-plus.js';
+import { LUGHA, lughaTypes } from './types-lugha.js';
 import { SCENES, toiletteIcon } from './body.js';
 import { startReading, score as readScore, displayWords, canRecord, canCheck } from './reading.js';
 
@@ -29,13 +31,14 @@ export const checkSentence = (answers, built) => answers.some(a => norm(a) === n
 
 // Image d'un élément : emoji ou petit dessin SVG.
 export const isPic = (x) => x && typeof x === 'object' && x.img;
-const pic = (img, cls = 'pic') => `<span class="${cls}" aria-hidden="true">${img.trim().startsWith('<svg') ? img : esc(img)}</span>`;
+const isPhoto = (s) => /^media\/.+\.(jpg|png|webp)$/.test(s);
+export const pic = (img, cls = 'pic') => isPhoto(img) ? `<span class="${cls} photo" aria-hidden="true"><img src="${esc(img)}" alt=""></span>` : `<span class="${cls}" aria-hidden="true">${img.trim().startsWith('<svg') ? img : esc(img)}</span>`;
 const imgH = (x) => !x ? '' : String(x).trim().startsWith('<svg') ? x : esc(x);
 const cell = (x) => isPic(x) ? pic(x.img, 'pic sm') + `<span class="sr">${esc(x.label || '')}</span>` : esc(L(x));
 const plain = (x) => isPic(x) ? (x.label || '') : L(x);
 
-export const TYPE_ICON = { qcm: 'quiz', vf: 'quiz', relier: 'link', oral: 'mic', paires: 'cards', ordre: 'holes', texte: 'discover', histoire: 'book', revoir: 'repeat', tri: 'sort', dakhil: 'odd', horloge: 'clock', touche: 'odd', cartes: 'cards', attrape: 'quiz', trou: 'holes', ecris: 'holes', bulles: 'quiz', assiette: 'sort' };
-export const SERIES = ['qcm', 'vf', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'touche', 'attrape', 'trou', 'ecris', 'bulles', 'assiette', 'nombre', 'caisse', 'etapes'];
+export const TYPE_ICON = { qcm: 'quiz', vf: 'quiz', relier: 'link', oral: 'mic', paires: 'cards', ordre: 'holes', texte: 'discover', histoire: 'book', revoir: 'repeat', tri: 'sort', dakhil: 'odd', horloge: 'clock', touche: 'odd', cartes: 'cards', attrape: 'quiz', trou: 'holes', ecris: 'holes', bulles: 'quiz', assiette: 'sort', mushkil: 'chat', sudoku: 'grid', manazil: 'sort', asabi: 'hand', tasrif: 'puzzle', hamza: 'puzzle', balalin: 'quiz', marsam: 'sort', mashhad: 'discover' };
+export const SERIES = ['qcm', 'vf', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'touche', 'attrape', 'trou', 'ecris', 'bulles', 'assiette', 'nombre', 'caisse', 'etapes', ...PLUS, ...LUGHA];
 
 export function missedOf(lessonId) { return (S().missed && S().missed[lessonId]) || []; }
 
@@ -249,7 +252,7 @@ export function run(lesson, idx, el, ctx) {
       };
     },
     vf(box, it, judge) {
-      const s = L(it.s);
+      const s = L(it.s ?? it.q); // la phrase peut s'appeler « s » ou « q »
       const T = lang() === 'ar' ? ['صَحِيحٌ', 'خَطَأٌ'] : ['Vrai', 'Faux'];
       box.innerHTML = `${it.img ? pic(it.img) : ''}<p class="qtext">${eqs(s)}</p>
         <div class="choices txt"><button class="choice" data-v="1">${T[0]}</button><button class="choice" data-v="0">${T[1]}</button></div>`;
@@ -480,6 +483,8 @@ export function run(lesson, idx, el, ctx) {
     };
     sync();
   };
+
+  Object.assign(R, plusTypes(el), lughaTypes(el));
 
   function series(list) {
     let i = 0, score = 0;

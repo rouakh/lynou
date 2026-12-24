@@ -4,13 +4,17 @@ import { t, lang, pick } from '../i18n.js';
 import { esc, $, $$, eqs, ICON, starsHTML, toast, confetti, sfx, keypad, dragDrop, sleep } from '../ui.js';
 import { heroHTML, bindHero, say, mood, charName, CHARACTERS, charId } from '../characters.js';
 import { update, getFact, weakTables, dailyReview } from '../srs.js';
-import { choicesFor, correction, pickFact, shuffle, randInt, parseSpokenNumber, makeStory, STORIES, speechify } from './logic.js';
+import { choicesFor, correction, pickFact, shuffle, randInt, parseSpokenNumber, makeStory, STORIES, speechify, tipText } from './logic.js';
 import { listen, srSupported } from '../voice.js';
 
 export const ACTS = [
   { id: 'decouvrir', icon: 'discover', color: '#7B5CE0' },
+  { id: 'pourquoi', icon: 'race', color: '#E94B5F' },
   { id: 'manipuler', icon: 'hand', color: '#FF8A3D' },
+  { id: 'qafz', icon: 'hop', color: '#22A45D' },
+  { id: 'lawwin', icon: 'grid', color: '#D6457A' },
   { id: 'trous', icon: 'holes', color: '#14A3A3' },
+  { id: 'naqis', icon: 'puzzle', color: '#7B5CE0' },
   { id: 'paires', icon: 'cards', color: '#E94B5F' },
   { id: 'relier', icon: 'link', color: '#2E6BE6' },
   { id: 'eclair', icon: 'bolt', color: '#F2A000' },
@@ -79,7 +83,7 @@ function resumeOr(el, id, n, fresh, resume) {
 }
 
 export function run(id, el, ctx) {
-  const f = { decouvrir, manipuler, trous, paires, relier, eclair, oral, histoires, revision }[id];
+  const f = { decouvrir, pourquoi, manipuler, qafz, lawwin, trous, naqis, paires, relier, eclair, oral, histoires, revision }[id];
   if (!f) { location.hash = '#/l/mult'; return null; }
   return f(el, ctx) || null;
 }
@@ -626,6 +630,398 @@ function revision(el, ctx) {
           $('#nx', act).onclick = next;
         }
       });
+    }
+  });
+}
+
+// =====================================================================
+//  Nouveaux jeux : pourquoi multiplier, sauts, multiples, énigmes
+// =====================================================================
+const tx = (ar, fr) => (lang() === 'ar' ? ar : fr);
+const EMO = ['🥚', '🍪', '🍎', '✏️', '🌸', '⚽', '🍬', '🧁'];
+const boxesHTML = (counts, emo, id = '') => `<div class="gboxes" ${id ? `id="${id}"` : ''}>${counts.map((c, i) => `<div class="gbox" data-g="${i}">${Array.from({ length: c }, () => `<span>${emo}</span>`).join('')}</div>`).join('')}</div>`;
+
+// =============== 10. POURQUOI ET QUAND MULTIPLIER ? (simulateur) ===============
+function pourquoi(el, ctx) {
+  const act = shell(el, '');
+  let timers = [];
+  const clear = () => { timers.forEach(clearTimeout); timers = []; };
+  const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
+
+  function race() {
+    clear();
+    const g = randInt(3, 6), n = randInt(3, 6), p = g * n, emo = pick(EMO);
+    const lanes = [
+      { id: 'tortue', who: '🐢', name: tx('أَعُدُّ وَاحِدًا وَاحِدًا', 'Je compte un par un') },
+      { id: 'lapin', who: '🐇', name: tx('أَجْمَعُ', 'J\'additionne') },
+      { id: 'fusee', who: '🚀', name: tx('أَضْرِبُ', 'Je multiplie') }
+    ];
+    act.innerHTML = `<div class="stage stack">
+      <div class="center" style="font-weight:800;font-size:22px">${eqs(tx(`${g} عُلَبٍ، فِي كُلِّ عُلْبَةٍ ${n}. كَمْ فِي الْمَجْمُوعِ؟`, `${g} boîtes, ${n} dans chaque boîte. Combien en tout ?`))}</div>
+      ${boxesHTML(Array(g).fill(n), emo, 'rb')}
+      <div class="race">${lanes.map(l => `<div class="lane" id="ln-${l.id}"><div class="who">${l.who}</div><div><div class="lt">${l.name} <span class="medal"></span></div><div class="lv" id="lv-${l.id}">…</div><div class="lbar"><i id="lb-${l.id}"></i></div></div></div>`).join('')}</div>
+      <div id="rfb"></div>
+      <button class="btn orange" id="go">${tx('انْطَلِقُوا!', 'Partez !')}</button></div>`;
+    say(el, esc(tx('ثَلَاثَةُ أَصْدِقَاءَ يَتَسَابَقُونَ لِيَجِدُوا الْعَدَدَ الْجُمْلِيَّ: السُّلَحْفَاةُ تَعُدُّ وَاحِدًا وَاحِدًا، وَالْأَرْنَبُ يَجْمَعُ، وَالصَّارُوخُ يَضْرِبُ. مَنْ سَيَفُوزُ؟',
+      'Trois amis font la course pour trouver le total : la tortue compte un par un, le lapin additionne, la fusée multiplie. Qui va gagner ?')), { m: 'happy' });
+    const order = [];
+    const items = $$('#rb .gbox span', act), boxes = $$('#rb .gbox', act);
+    function done(id, ms) {
+      order.push(id);
+      const ln = $('#ln-' + id, act);
+      $('.medal', ln).textContent = ['🥇', '🥈', '🥉'][order.length - 1] + ' ' + (ms / 1000).toFixed(1) + ' ' + tx('ث', 's');
+      if (order.length === 1) ln.classList.add('win');
+      sfx(order.length === 1 ? 'ok' : 'tap');
+      if (order.length === 3) finish();
+    }
+    function finish() {
+      items.forEach(s => s.classList.remove('on')); boxes.forEach(b => b.classList.remove('on'));
+      const sum = Array(g).fill(n).join(' + ');
+      const msg = tx(`الصَّارُوخُ فَازَ! الضَّرْبُ هُوَ أَسْرَعُ طَرِيقَةٍ لِحِسَابِ مَجْمُوعَاتٍ مُتَسَاوِيَةٍ: ${g} × ${n} = ${p}`,
+        `La fusée gagne ! Multiplier, c'est le plus rapide pour compter des groupes égaux : ${g} × ${n} = ${p}`);
+      const tip = tx(`${g} × ${n} تَعْنِي ${g} مَجْمُوعَاتٍ، فِي كُلِّ مَجْمُوعَةٍ ${n}: ${sum} = ${p}`,
+        `${g} × ${n} veut dire ${g} groupes de ${n} : ${sum} = ${p}`);
+      $('#go', act).remove();
+      $('#rfb', act).innerHTML = `<div class="feedback ok"><div>${eqs(msg)}</div><div class="tip">${eqs(tip)}</div></div>
+        <div class="row" style="justify-content:center;margin-top:10px;flex-wrap:wrap"><button class="btn ghost" id="again2">${tx('سِبَاقٌ آخَرُ', 'Une autre course')}</button><button class="btn green" id="toq">${tx('مَتَى نَضْرِبُ؟', 'Quand multiplier ?')}</button></div>`;
+      say(el, eqs(msg), { m: 'cheer' }); confetti();
+      $('#again2', act).onclick = race;
+      $('#toq', act).onclick = quiz;
+    }
+    $('#go', act).onclick = () => {
+      $('#go', act).disabled = true; sfx('tap');
+      const T1 = 350, T2 = 700, T3 = 700;
+      for (let k = 1; k <= p; k++) later(() => {
+        items.forEach(s => s.classList.remove('on')); items[k - 1].classList.add('on');
+        $('#lv-tortue', act).textContent = k; $('#lb-tortue', act).style.width = (k / p * 100) + '%';
+        if (k === p) done('tortue', p * T1);
+      }, k * T1);
+      for (let k = 1; k <= g; k++) later(() => {
+        boxes.forEach(b => b.classList.remove('on')); boxes[k - 1].classList.add('on');
+        $('#lv-lapin', act).textContent = Array(k).fill(n).join(' + ') + ' = ' + (k * n);
+        $('#lb-lapin', act).style.width = (k / g * 100) + '%';
+        if (k === g) done('lapin', g * T2);
+      }, k * T2);
+      later(() => { $('#lv-fusee', act).textContent = `${g} × ${n} = ${p}`; $('#lb-fusee', act).style.width = '100%'; done('fusee', T3); }, T3);
+    };
+  }
+
+  // --- Quand multiplier ? ---
+  const LIFE = [
+    { ar: 'اشْتَرَتْ أُمِّي {a} كُرَّاسَاتٍ، ثَمَنُ الْكُرَّاسِ الْوَاحِدِ {b} دَنَانِيرَ. كَمْ دَفَعَتْ؟', fr: 'Maman achète {a} cahiers à {b} dinars chacun. Combien paie-t-elle ?' },
+    { ar: 'فِي الْحَافِلَةِ {a} صُفُوفٍ، وَفِي كُلِّ صَفٍّ {b} مَقَاعِدَ. كَمْ مَقْعَدًا فِي الْحَافِلَةِ؟', fr: 'Dans le bus, il y a {a} rangées de {b} sièges. Combien de sièges ?' },
+    { ar: 'يَقْرَأُ سَامِي {b} صَفَحَاتٍ كُلَّ يَوْمٍ. كَمْ صَفْحَةً يَقْرَأُ فِي {a} أَيَّامٍ؟', fr: 'Sami lit {b} pages par jour. Combien de pages en {a} jours ?' },
+    { ar: 'وَزَّعَ الْمُعَلِّمُ {a} عُلَبٍ مِنَ الْأَقْلَامِ، فِي كُلِّ عُلْبَةٍ {b} أَقْلَامٍ. كَمْ قَلَمًا وَزَّعَ؟', fr: 'Le maître distribue {a} boîtes de {b} crayons. Combien de crayons ?' },
+    { ar: 'عِنْدَ سَارَةَ {a} سِلَالٍ، فِي كُلِّ سَلَّةٍ {b} تُفَّاحَاتٍ. كَمْ تُفَّاحَةً لَدَيْهَا؟', fr: 'Sarra a {a} paniers de {b} pommes. Combien de pommes ?' }
+  ];
+  const fill2 = (s, a, b) => s.replace('{a}', a).replace('{b}', b);
+  function withChoices(q, opts) {
+    const order = shuffle(opts.map((o, i) => i));
+    return { ...q, choices: order.map(i => opts[i]), ok: order.indexOf(0) };
+  }
+  function makeQ() {
+    const qs = [];
+    const eq = () => {
+      const g = randInt(3, 5), n = randInt(3, 6), p = g * n;
+      return withChoices({
+        vis: boxesHTML(Array(g).fill(n), pick(EMO)),
+        text: tx('كَمْ قِطْعَةً فِي الْعُلَبِ؟ اخْتَارِي الْعَمَلِيَّةَ الْمُنَاسِبَةَ.', 'Combien d\'objets en tout ? Choisis le bon calcul.'),
+        fact: [g, n],
+        explain: tx(`الْعُلَبُ مُتَسَاوِيَةٌ، فِي كُلِّ وَاحِدَةٍ ${n}، إِذَنْ نَضْرِبُ: ${Array(g).fill(n).join(' + ')} = ${g} × ${n} = ${p}`,
+          `Les boîtes sont égales (${n} dans chacune), on multiplie : ${Array(g).fill(n).join(' + ')} = ${g} × ${n} = ${p}`)
+      }, [`${g} × ${n} = ${p}`, `${g} + ${n} = ${g + n}`, tx('لَا نَضْرِبُ: الْعُلَبُ غَيْرُ مُتَسَاوِيَةٍ', 'On ne multiplie pas : boîtes différentes')]);
+    };
+    const uneq = () => {
+      const len = randInt(3, 4);
+      let c; do { c = Array.from({ length: len }, () => randInt(1, 6)); } while (c.every(x => x === c[0]));
+      const s = c.reduce((x, y) => x + y, 0);
+      return withChoices({
+        vis: boxesHTML(c, pick(EMO)),
+        text: tx('كَمْ قِطْعَةً فِي الْعُلَبِ؟ اخْتَارِي الْعَمَلِيَّةَ الْمُنَاسِبَةَ.', 'Combien d\'objets en tout ? Choisis le bon calcul.'),
+        explain: tx(`الْعُلَبُ غَيْرُ مُتَسَاوِيَةٍ، فَلَا نَسْتَعْمِلُ الضَّرْبَ بَلْ نَجْمَعُ: ${c.join(' + ')} = ${s}`,
+          `Les boîtes ne sont pas égales : on ne multiplie pas, on additionne : ${c.join(' + ')} = ${s}`)
+      }, [tx(`نَجْمَعُ: ${c.join(' + ')} = ${s}`, `J'additionne : ${c.join(' + ')} = ${s}`), `${len} × ${c[0]} = ${len * c[0]}`, `${len} + ${c[0]} = ${len + c[0]}`]);
+    };
+    const life = (tpl) => {
+      const a = randInt(3, 9), b = randInt(3, 9), p = a * b;
+      return withChoices({
+        text: fill2(tpl[lang()] || tpl.fr, a, b), fact: [a, b],
+        explain: tx(`نَفْسُ الْعَدَدِ يَتَكَرَّرُ ${a} مَرَّاتٍ، إِذَنْ نَضْرِبُ: ${a} × ${b} = ${p}`, `Le même nombre se répète ${a} fois, on multiplie : ${a} × ${b} = ${p}`)
+      }, [`${a} × ${b} = ${p}`, `${a} + ${b} = ${a + b}`, `${a + 1} × ${b} = ${(a + 1) * b}`]);
+    };
+    const lifeAdd = () => {
+      let x = randInt(2, 9), y = randInt(2, 9); if (x === y) y = x === 9 ? 8 : x + 1;
+      return withChoices({
+        text: tx(`اشْتَرَتْ مَرْيَمُ كُرَّاسًا بِـ ${x} دَنَانِيرَ وَقَلَمًا بِـ ${y} دَنَانِيرَ. كَمْ دَفَعَتْ؟`, `Meriem achète un cahier à ${x} dinars et un stylo à ${y} dinars. Combien paie-t-elle ?`),
+        explain: tx(`الثَّمَنَانِ مُخْتَلِفَانِ، لَا يَتَكَرَّرُ نَفْسُ الْعَدَدِ، فَنَجْمَعُ: ${x} + ${y} = ${x + y}`, `Les prix sont différents : on additionne : ${x} + ${y} = ${x + y}`)
+      }, [`${x} + ${y} = ${x + y}`, `${x} × ${y} = ${x * y}`, `${x} + ${x} = ${2 * x}`]);
+    };
+    const tpls = shuffle(LIFE);
+    qs.push(eq(), eq(), eq(), uneq(), uneq(), life(tpls[0]), life(tpls[1]), lifeAdd());
+    return shuffle(qs);
+  }
+  function quiz() {
+    clear();
+    const list = makeQ(); let i = 0, score = 0;
+    const step = () => {
+      if (i >= list.length) return endScreen(el, ctx, 'pourquoi', { stars: starsRatio(score / list.length), lines: [esc(t('yourScore', { s: score, n: list.length }))], again: race });
+      const q = list[i];
+      act.innerHTML = `<div class="score"><span>${t('question', { i: i + 1, n: list.length })}</span></div>
+        <div class="stage stack">${q.vis || ''}<p style="font-weight:700;font-size:20px;text-align:center;margin:0">${eqs(q.text)}</p>
+        <div class="choices txt one" id="ch">${q.choices.map((c, k) => `<button class="choice" data-k="${k}">${eqs(c)}</button>`).join('')}</div><div id="qfb"></div></div>`;
+      say(el, eqs(q.text), { m: 'happy' });
+      let done = false; const t0 = Date.now();
+      $('#ch', act).onclick = (e) => {
+        const b = e.target.closest('.choice'); if (!b || done) return; done = true;
+        const ok = +b.dataset.k === q.ok;
+        if (ok) score++;
+        b.classList.add(ok ? 'ok' : 'ko'); $$('.choice', act)[q.ok].classList.add('ok');
+        sfx(ok ? 'ok' : 'ko');
+        if (q.fact && q.fact[0] <= 10 && q.fact[1] <= 10) answer(q.fact[0], q.fact[1], ok, Date.now() - t0);
+        $('#qfb', act).innerHTML = `<div class="feedback ${ok ? 'ok' : 'ko'}"><div>${eqs(q.explain)}</div></div><button class="btn wide" id="nx" style="margin-top:10px">${t('next')}</button>`;
+        say(el, (ok ? esc(pick(t('enc'))) + ' ' : '') + eqs(q.explain), { m: ok ? 'cheer' : 'think' });
+        $('#nx', act).onclick = () => { i++; step(); };
+      };
+    };
+    step();
+  }
+  race();
+  return clear;
+}
+
+// =============== 11. LES SAUTS (compter de n en n) ===============
+const ANIMALS = [['🐼', '🎋'], ['🐒', '🍌'], ['🐰', '🥕'], ['🐻', '🍯'], ['🐭', '🧀'], ['🐸', '🪷'], ['🐶', '🦴'], ['🐝', '🌸'], ['🐿️', '🌰'], ['🦊', '🍇'], ['🐢', '🥬']];
+function qafz(el, ctx) {
+  const act = shell(el, '');
+  let ti = 0, tm = null;
+  function play() {
+    clearTimeout(tm);
+    const tb = tables().filter(x => x >= 1);
+    const tt = tb.length ? tb[ti % tb.length] : 2;
+    const [ani, food] = ANIMALS[tt % ANIMALS.length];
+    const given = new Set([1, 2]); if (randInt(0, 1)) given.add(5);
+    let pos = 0, errors = 0;
+    const missed = new Set(), tries = {};
+    say(el, eqs(tx(`سَاعِدِي الْحَيَوَانَ لِيَصِلَ إِلَى طَعَامِهِ: يَقْفِزُ ${tt} فِي كُلِّ مَرَّةٍ. اكْتُبِي الْعَدَدَ الَّذِي يَقِفُ عَلَيْهِ.`,
+      `Aide l'animal à atteindre son repas : il saute de ${tt} en ${tt}. Écris le nombre où il arrive.`)), { m: 'happy' });
+    function render() {
+      const cells = Array.from({ length: 10 }, (_, i) => {
+        const k = i + 1, shown = given.has(k) || k <= pos, cur = k === pos + 1 && !given.has(k);
+        return `<div class="hop ${given.has(k) ? 'given' : shown ? 'ok' : ''} ${cur ? 'cur' : ''}">${shown ? tt * k : cur ? '?' : ''}${k === pos && pos < 10 ? `<span class="ani">${ani}</span>` : ''}<small>+${tt}</small></div>`;
+      });
+      act.innerHTML = `<div class="stage stack ovv"><h2 class="center" style="margin:0">${t('table', { n: tt })}</h2>
+        <div class="hops"><div class="hop food">${pos === 0 ? `<span class="ani">${ani}</span>` : ''}🏁</div>${cells.join('')}<div class="hop food">${pos === 10 ? `<span class="ani">${ani}</span>` : ''}${food}</div></div>
+        <div id="qz" class="stack"></div></div>`;
+    }
+    function go() {
+      if (pos < 10 && given.has(pos + 1)) { pos++; render(); sfx('tap'); tm = setTimeout(go, 600); return; }
+      render();
+      if (pos >= 10) { sfx('win'); confetti(); tm = setTimeout(finish, 1200); return; }
+      ask();
+    }
+    function ask() {
+      const k = pos + 1, p = tt * k, prev = tt * pos;
+      $('#qz', act).innerHTML = `<div class="big-q" style="font-size:44px;margin:0"><span class="eq">${tt} × ${k} = ?</span></div>
+        <p class="center muted" style="margin:0">${eqs(tx(`قَفْزَةٌ جَدِيدَةٌ: + ${tt}`, `Nouveau saut : + ${tt}`))}</p><div id="kp"></div><div id="qfb"></div>`;
+      const t1 = Date.now();
+      keypad($('#kp', act), {
+        onSubmit: (v) => {
+          if (v === p) {
+            answer(tt, k, !missed.has(k), Date.now() - t1);
+            sfx('ok'); pos++;
+            say(el, eqs(`${prev} + ${tt} = ${p} · ${tt} × ${k} = ${p}`), { m: 'happy' });
+            go();
+          } else {
+            errors++; sfx('ko'); tries[k] = (tries[k] || 0) + 1;
+            if (!missed.has(k)) { missed.add(k); answer(tt, k, false, 5000); }
+            const msg = tries[k] >= 2
+              ? tx(`نُضِيفُ ${tt} إِلَى ${prev}: ${prev} + ${tt} = ${p}. اكْتُبِي ${p}.`, `On ajoute ${tt} à ${prev} : ${prev} + ${tt} = ${p}. Écris ${p}.`)
+              : tx(`لَيْسَ ${v}. الْحَيَوَانُ عَلَى ${prev}، وَيَقْفِزُ ${tt}: ${prev} + ${tt} = ؟`, `Pas ${v}. L'animal est sur ${prev} et saute de ${tt} : ${prev} + ${tt} = ?`);
+            $('#qfb', act).innerHTML = `<div class="feedback ko"><div>${eqs(msg)}</div></div>`;
+            say(el, eqs(msg), { m: 'think' });
+          }
+        }
+      });
+    }
+    function finish() {
+      const st = errors === 0 ? 3 : errors <= 2 ? 2 : 1;
+      ti++;
+      const tbl = `<div class="card"><div class="tt">${Array.from({ length: 10 }, (_, i) => `<div class="tt-row" style="font-size:22px">${tt} × ${i + 1} = ${tt * (i + 1)}</div>`).join('')}</div>
+        <button class="btn ghost small" id="rd" style="margin-top:8px">${ICON.play} ${t('readTable')}</button></div>`;
+      endScreen(el, ctx, 'qafz', {
+        stars: st, lines: [esc(tx(`وَصَلَ ${ani} إِلَى ${food}!`, `${ani} a atteint ${food} !`))],
+        extra: tbl + `<button class="btn green" id="nextT">${t('nextTable')}</button>`, again: () => { ti--; play(); }
+      });
+      const nb = $('#nextT', act); if (nb) nb.onclick = play;
+      const rd = $('#rd', act); if (rd) rd.onclick = () => {
+        const txt = Array.from({ length: 10 }, (_, i) => `${tt} × ${i + 1} = ${tt * (i + 1)}`).join('. ');
+        say(el, eqs(t('table', { n: tt })), { speakText: speechify(txt, lang()) });
+      };
+    }
+    go();
+  }
+  play();
+  return () => clearTimeout(tm);
+}
+
+// =============== 12. COLORIE LES MULTIPLES ===============
+const SECRET = {
+  ar: {
+    2: 'مُضَاعَفَاتُ 2 أَعْدَادٌ زَوْجِيَّةٌ: تَنْتَهِي دَائِمًا بِـ 0 أَوْ 2 أَوْ 4 أَوْ 6 أَوْ 8.',
+    3: 'نَقْفِزُ 3 خَانَاتٍ كُلَّ مَرَّةٍ: خَانَتَانِ بَيْضَاوَانِ ثُمَّ خَانَةٌ مُلَوَّنَةٌ.',
+    4: 'جَدْوَلُ 4 هُوَ ضِعْفُ جَدْوَلِ 2: 2 × 3 = 6 إِذَنْ 4 × 3 = 12. وَكُلُّهَا أَعْدَادٌ زَوْجِيَّةٌ.',
+    5: 'مُضَاعَفَاتُ 5 تَنْتَهِي دَائِمًا بِـ 5 أَوْ 0: عَمُودَانِ فَقَطْ!',
+    6: 'جَدْوَلُ 6 هُوَ ضِعْفُ جَدْوَلِ 3: 3 × 4 = 12 إِذَنْ 6 × 4 = 24.',
+    7: 'نَقْفِزُ 7 خَانَاتٍ كُلَّ مَرَّةٍ. 7 × 5 = 35 تُسَاعِدُنَا: 7 × 6 = 35 + 7 = 42.',
+    8: 'جَدْوَلُ 8 هُوَ ضِعْفُ جَدْوَلِ 4: 4 × 3 = 12 إِذَنْ 8 × 3 = 24.',
+    9: 'مَجْمُوعُ رَقْمَيْ كُلِّ عَدَدٍ يُسَاوِي 9: 18 ← 1 + 8 = 9 ، 27 ← 2 + 7 = 9.',
+    10: 'مُضَاعَفَاتُ 10 تَنْتَهِي بِـ 0: هِيَ الْعَمُودُ الْأَخِيرُ كُلُّهُ!'
+  },
+  fr: {
+    2: 'Les multiples de 2 sont pairs : ils finissent toujours par 0, 2, 4, 6 ou 8.',
+    3: 'On saute 3 cases à chaque fois : deux blanches, puis une colorée.',
+    4: 'La table de 4, c\'est le double de la table de 2 : 2 × 3 = 6 donc 4 × 3 = 12.',
+    5: 'Les multiples de 5 finissent toujours par 5 ou 0 : seulement deux colonnes !',
+    6: 'La table de 6, c\'est le double de la table de 3 : 3 × 4 = 12 donc 6 × 4 = 24.',
+    7: 'On saute 7 cases à chaque fois. 7 × 5 = 35 aide : 7 × 6 = 35 + 7 = 42.',
+    8: 'La table de 8, c\'est le double de la table de 4 : 4 × 3 = 12 donc 8 × 3 = 24.',
+    9: 'La somme des deux chiffres fait toujours 9 : 18 → 1 + 8 = 9, 27 → 2 + 7 = 9.',
+    10: 'Les multiples de 10 finissent par 0 : c\'est toute la dernière colonne !'
+  }
+};
+const TCOL = ['#2E6BE6', '#E94B5F', '#FF8A3D', '#22A45D', '#7B5CE0', '#14A3A3', '#D6457A', '#1D4FB8', '#E0A100', '#3FA55B', '#2E6BE6'];
+function lawwin(el, ctx) {
+  const act = shell(el, '');
+  let ti = 0, iv = null;
+  function play() {
+    clearInterval(iv);
+    const tb = tables().filter(x => x >= 2);
+    const tt = tb.length ? tb[ti % tb.length] : 2;
+    const N = Math.max(20, tt * 10);
+    let found = 0, errors = 0, sec = 0;
+    act.innerHTML = `<div class="score"><span>${tx('وَجَدْتِ', 'Trouvés')} : <span id="fd">0</span> / 10</span><span><span id="sec">0</span> ${tx('ث', 's')}</span></div>
+      <div class="stage stack"><h2 class="center" style="margin:0">${esc(tx(`لَوِّنِي مُضَاعَفَاتِ ${tt}`, `Colorie les multiples de ${tt}`))}</h2>
+      <div class="g100" id="g" style="--c:${TCOL[tt]}">${Array.from({ length: N }, (_, i) => `<button data-v="${i + 1}">${i + 1}</button>`).join('')}</div><div id="lfb"></div></div>`;
+    say(el, eqs(tx(`الْمِسِي كُلَّ أَعْدَادِ جَدْوَلِ ${tt}، ثُمَّ اكْتَشِفِي سِرَّ الْجَدْوَلِ!`, `Touche tous les nombres de la table de ${tt}, puis découvre son secret !`)), { m: 'happy' });
+    iv = setInterval(() => { sec++; const s = $('#sec', act); if (s) s.textContent = sec; }, 1000);
+    $('#g', act).onclick = (e) => {
+      const b = e.target.closest('button'); if (!b || b.classList.contains('on') || found >= 10) return;
+      const v = +b.dataset.v;
+      if (v % tt === 0) {
+        const k = v / tt;
+        b.classList.add('on'); found++; sfx('ok');
+        answer(tt, k, true, 3000);
+        $('#fd', act).textContent = found; $('#lfb', act).innerHTML = '';
+        say(el, eqs(`${tt} × ${k} = ${v}`), { m: 'happy' });
+        if (found === 10) win();
+      } else {
+        errors++; sfx('ko');
+        b.classList.remove('ko'); void b.offsetWidth; b.classList.add('ko');
+        const k = Math.floor(v / tt);
+        const msg = k === 0
+          ? tx(`${v} أَصْغَرُ مِنْ ${tt}، لَيْسَ فِي جَدْوَلِ ${tt}.`, `${v} est plus petit que ${tt} : il n'est pas dans la table.`)
+          : tx(`${v} لَيْسَ فِي جَدْوَلِ ${tt}: ${tt} × ${k} = ${tt * k} وَ ${tt} × ${k + 1} = ${tt * (k + 1)}`, `${v} n'est pas dans la table de ${tt} : ${tt} × ${k} = ${tt * k} et ${tt} × ${k + 1} = ${tt * (k + 1)}`);
+        $('#lfb', act).innerHTML = `<div class="feedback ko"><div>${eqs(msg)}</div></div>`;
+        say(el, eqs(msg), { m: 'think' });
+      }
+    };
+    function win() {
+      clearInterval(iv);
+      const secret = (SECRET[lang()] || SECRET.fr)[tt] || '';
+      $('#lfb', act).innerHTML = `<div class="feedback ok"><div><b>${tx('🔍 سِرُّ الْجَدْوَلِ:', '🔍 Le secret de la table :')}</b> ${eqs(secret)}</div></div>
+        <button class="btn green wide" id="fin" style="margin-top:10px">${t('next')}</button>`;
+      say(el, eqs(secret), { m: 'cheer' }); confetti();
+      $('#fin', act).onclick = () => {
+        const st = errors === 0 ? 3 : errors <= 2 ? 2 : 1;
+        ti++;
+        endScreen(el, ctx, 'lawwin', {
+          stars: st, lines: [esc(tx(`${sec} ثَانِيَةً · ${errors} خَطَأً`, `${sec} s · ${errors} erreur(s)`))],
+          extra: `<button class="btn green" id="nextT">${t('nextTable')}</button>`, again: () => { ti--; play(); }
+        });
+        const nb = $('#nextT', act); if (nb) nb.onclick = play;
+      };
+    }
+  }
+  play();
+  return () => clearInterval(iv);
+}
+
+// =============== 13. ÉNIGMES (nombre manquant, vrai/faux, addition répétée) ===============
+function naqis(el, ctx) {
+  const fact = (needPos) => {
+    for (let g = 0; g < 60; g++) { const f = pickFact(tables(), gf); if (!needPos || (f.a > 0 && f.b > 0)) return f; }
+    return { a: 2, b: randInt(2, 9) };
+  };
+  const mk = () => shuffle(['res', 'res', 'right', 'right', 'left', 'left', 'vf', 'vf', 'add', 'add']).map(type => {
+    const f = fact(type !== 'res' && type !== 'vf');
+    let { a, b } = f;
+    if (type === 'add') b = randInt(3, 6);
+    const p = a * b;
+    let x = p;
+    if (type === 'vf' && randInt(0, 1)) {
+      const wrong = shuffle([p + a, p - a, p + b, p - b, a + b, p + 1, p - 1].filter(v => v >= 0 && v !== p));
+      x = wrong[0] ?? p + 2;
+    }
+    return { type, a, b, x };
+  });
+  const box = '<span class="qbox">?</span>';
+  series(el, ctx, 'naqis', {
+    n: 10, makeList: mk,
+    renderQ(act, q, i, n, mark, next) {
+      const { type, a, b, x } = q, p = a * b;
+      const disp = {
+        res: `${a} × ${b} = ${box}`,
+        right: `${a} × ${box} = ${p}`,
+        left: `${box} × ${b} = ${p}`,
+        add: `${Array(b).fill(a).join(' + ')} = ${box} × ${a}`,
+        vf: `${a} × ${b} = ${x}`
+      }[type];
+      const ask = {
+        res: tx('أَوْجِدِي نَاتِجَ الضَّرْبِ.', 'Trouve le résultat.'),
+        right: tx('أَوْجِدِي الْعَدَدَ النَّاقِصَ.', 'Trouve le nombre manquant.'),
+        left: tx('أَوْجِدِي الْعَدَدَ النَّاقِصَ.', 'Trouve le nombre manquant.'),
+        add: tx('حَوِّلِي الْجَمْعَ الْمُتَكَرِّرَ إِلَى عَمَلِيَّةِ ضَرْبٍ: كَمْ مَرَّةً تَكَرَّرَ الْعَدَدُ؟', 'Transforme l\'addition en multiplication : combien de fois le nombre est-il répété ?'),
+        vf: tx('صَحِيحٌ أَمْ خَطَأٌ؟', 'Vrai ou faux ?')
+      }[type];
+      const good = { res: p, right: b, left: a, add: b }[type];
+      act.innerHTML = `<div class="score"><span>${t('question', { i: i + 1, n })}</span></div>
+        <div class="stage stack"><p class="center" style="font-weight:700;margin:0">${esc(ask)}</p>
+        <div class="big-q" dir="ltr" style="font-size:${type === 'add' ? 'clamp(24px,7vw,40px)' : 'clamp(40px,12vw,64px)'}">${disp}</div>
+        <div id="zone"></div><div id="nfb"></div></div>`;
+      say(el, esc(ask), { m: 'happy' });
+      let done = false; const t0 = Date.now();
+      const explain = (ok, v) => {
+        if (type === 'res') return fbHTML(a, b, v);
+        let msg;
+        if (type === 'right') msg = tx(`نَبْحَثُ فِي جَدْوَلِ ${a} عَنِ ${p}: ${a} × ${b} = ${p}. الْعَدَدُ النَّاقِصُ هُوَ ${b}.`, `On cherche ${p} dans la table de ${a} : ${a} × ${b} = ${p}. Le nombre manquant est ${b}.`);
+        if (type === 'left') msg = tx(`نَبْحَثُ فِي جَدْوَلِ ${b} عَنِ ${p}: ${b} × ${a} = ${p}، إِذَنْ ${a} × ${b} = ${p}. الْعَدَدُ النَّاقِصُ هُوَ ${a}.`, `On cherche ${p} dans la table de ${b} : ${b} × ${a} = ${p}, donc ${a} × ${b} = ${p}. Le nombre manquant est ${a}.`);
+        if (type === 'add') msg = tx(`الْعَدَدُ ${a} تَكَرَّرَ ${b} مَرَّاتٍ: ${Array(b).fill(a).join(' + ')} = ${b} × ${a} = ${p}`, `${a} est répété ${b} fois : ${Array(b).fill(a).join(' + ')} = ${b} × ${a} = ${p}`);
+        if (type === 'vf') msg = x === p
+          ? tx(`صَحِيحٌ: ${a} × ${b} = ${p}`, `Vrai : ${a} × ${b} = ${p}`)
+          : tx(`خَطَأٌ: ${a} × ${b} = ${p} وَلَيْسَ ${x}`, `Faux : ${a} × ${b} = ${p} et pas ${x}`);
+        const tip = ok ? '' : `<div class="tip"><b>${tx('حِيلَةٌ:', 'Astuce :')}</b> ${eqs(tipText(a, b, lang()))}</div>${miniDots(a, b)}`;
+        return `<div class="feedback ${ok ? 'ok' : 'ko'}"><div>${eqs(msg)}</div>${tip}</div>`;
+      };
+      const finish = (ok, v) => {
+        if (done) return; done = true;
+        mark(ok); answer(a, b, ok, Date.now() - t0); sfx(ok ? 'ok' : 'ko');
+        $('#zone', act).innerHTML = '';
+        const q1 = $('.qbox', act); if (q1) { q1.textContent = good; q1.classList.add(ok ? 'ok' : 'ko'); }
+        $('#nfb', act).innerHTML = explain(ok, v) + `<button class="btn ${ok ? 'green' : ''} wide" id="nx" style="margin-top:10px">${t('next')}</button>`;
+        say(el, ok ? esc(pick(t('enc'))) : eqs($('#nfb .feedback div', act)?.textContent || ''), { m: ok ? 'cheer' : 'think' });
+        $('#nx', act).onclick = next;
+      };
+      if (type === 'vf') {
+        $('#zone', act).innerHTML = `<div class="choices"><button class="choice vfk" data-v="1">✓</button><button class="choice vfk" data-v="0">✗</button></div>`;
+        $('#zone', act).onclick = (e) => {
+          const bt = e.target.closest('.choice'); if (!bt) return;
+          const ok = (bt.dataset.v === '1') === (x === p);
+          bt.classList.add(ok ? 'ok' : 'ko');
+          finish(ok, x);
+        };
+      } else {
+        keypad($('#zone', act), { onSubmit: (v) => finish(v === good, type === 'res' ? v : (type === 'right' ? a * v : v * b)) });
+      }
     }
   });
 }

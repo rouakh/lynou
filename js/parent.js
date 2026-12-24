@@ -10,7 +10,7 @@ import { LESSONS, subjectById } from '../data/curriculum.js';
 import { missedOf } from './engine.js';
 import { CULTURE, FOLDERS, folderOf, videoInfo, isVideoUrl } from '../data/culture.js';
 
-export const VERSION = '1.16.0';
+export const VERSION = '1.17.0';
 let unlocked = false;
 
 export function renderParent(el, ctx) {
@@ -62,7 +62,7 @@ function dashboard(el, ctx) {
       ${LESSONS.filter(l => l.kind === 'generic').map(l => {
         const done = l.activities.filter((a, i) => s.acts[l.id + ':' + i]?.done).length;
         const miss = missedOf(l.id).length;
-        return `<div class="row" style="justify-content:space-between"><span><b>${esc(typeof l.title === 'string' ? l.title : (l.title[lang()] || l.title.fr))}</b><br><span class="small muted">${esc(subjectById(l.subject)[lang()])} · ${esc(subjectById(l.subject).byUnit ? t('unit', { n: l.unit }) : t('trimester', { n: l.trimester }))}</span></span>
+        return `<div class="row" style="justify-content:space-between"><span><b>${esc(typeof l.title === 'string' ? l.title : (l.title[lang()] || l.title.fr))}</b><br><span class="small muted">${esc(subjectById(l.subject)[lang()])} · ${esc(l.group === 'videos' ? t('myVideos') : subjectById(l.subject).byUnit ? t('unit', { n: l.unit }) : t('trimester', { n: l.trimester }))}</span></span>
           <span class="small">${done} / ${l.activities.length}${miss ? ' · ' + esc(t('pMissed', { n: miss })) : ''}</span></div>`;
       }).join('')}
     </div>

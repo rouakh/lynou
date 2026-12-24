@@ -120,7 +120,7 @@ export function correction(a, b, ans, lang = 'fr') {
 // Texte → parole (les symboles sont lus en mots).
 export function speechify(text, lang = 'fr') {
   const w = lang === 'ar'
-    ? { '×': ' ضرب ', '−': ' ناقص ', '+': ' زائد ', '=': ' يساوي ', '→': '، ', '←': '، ' }
+    ? { '×': ' ضَرْبَ ', '−': ' نَاقِصُ ', '+': ' زَائِدُ ', '=': ' يُسَاوِي ', '→': '، ', '←': '، ' }
     : { '×': ' fois ', '−': ' moins ', '+': ' plus ', '=': ' égale ', '→': ', ', '←': ', ' };
   return text.replace(/[×−+=→←]/g, (c) => w[c]).replace(/\s+/g, ' ').trim();
 }

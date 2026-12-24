@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { LESSONS, UNITS, subjectById } from '../data/curriculum.js';
 import { SCENES } from '../js/body.js';
 import { addMinutes } from '../js/time.js';
-const TYPES = ['histoire', 'cartes', 'touche', 'attrape', 'texte', 'qcm', 'vf', 'relier', 'paires', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'trou', 'ecris', 'bulles', 'assiette', 'nombre', 'caisse', 'etapes', 'hiwar'];
+const TYPES = ['histoire', 'cartes', 'touche', 'attrape', 'texte', 'qcm', 'vf', 'relier', 'paires', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'trou', 'ecris', 'bulles', 'assiette', 'nombre', 'caisse', 'etapes', 'hiwar', 'mushkil', 'sudoku', 'manazil', 'asabi', 'tasrif', 'hamza', 'balalin', 'marsam', 'mashhad'];
 let n = 0;
 for (const l of LESSONS.filter(l => l.kind === 'generic')) {
   assert.ok(l.id && l.trimester && l.subject && l.title, l.id);
@@ -15,7 +15,7 @@ for (const l of LESSONS.filter(l => l.kind === 'generic')) {
     if (a.type === 'qcm') a.items.forEach(it => { const k = (c) => typeof c === 'object' ? c.label : String(c); assert.ok(it.choices.map(k).includes(k(it.answer)), `${w}: ${it.q}`); assert.equal(new Set(it.choices.map(k)).size, it.choices.length, `${w} doublon: ${it.q}`); });
     if (a.type === 'vf') a.items.forEach(it => assert.equal(typeof it.v, 'boolean', w));
     if (a.type === 'tri') a.items.forEach(it => assert.ok(Number.isInteger(it.bin) && it.bin >= 0 && it.bin < a.bins.length, `${w}: ${it.t}`));
-    if (a.type === 'dakhil') a.items.forEach(it => assert.ok(it.group.some(g => (g.t || g) === it.odd), `${w}: ${it.odd}`));
+    if (a.type === 'dakhil') a.items.forEach(it => assert.ok(typeof it.odd === 'number' || it.group.some(g => (g.t || g) === it.odd), `${w}: ${it.odd}`));
     if (a.type === 'relier') { const r = a.pairs.map(p => JSON.stringify(p[1])); assert.equal(new Set(r).size, r.length, `${w}: doublon à droite`); }
     if (a.type === 'horloge') a.items.forEach(it => assert.ok(['lire', 'regler', 'mots', 'numerique'].includes(it.mode) && it.h >= 0 && it.h < 24 && it.m % 5 === 0, w));
     if (a.type === 'ordre') a.items.forEach(it => assert.ok(it.answers.length && it.words.length, w));
