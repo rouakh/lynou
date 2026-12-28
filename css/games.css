@@ -82,3 +82,5 @@
 @media(min-width:800px){.game-gteam .tq .qtext{font-size:34px}.game-gteam .tq .choice{font-size:28px}.team b{font-size:44px}.team span{font-size:20px}}
 .game-gescape #gbank .stepc,.game-gescape .pad button:not(.ok):not(.del){background:var(--bg)}
 .gend .btn.ghost,.stage .btn.ghost{background:var(--bg)}
+/* Animaux dessinés (js/animals.js) */
+.pic svg.an{width:132px;height:132px}.pic.sm svg.an{width:84px;height:84px}.dcard .pic svg.an{width:58px;height:58px}.dput .pic.sm svg.an{width:40px;height:40px}.dzone .zl svg.an{width:64px;height:64px}

@@ -45,6 +45,7 @@ import eveilT2gh1 from './lessons/eveil-t2-ghidha-1.js';
 import eveilT2gh2 from './lessons/eveil-t2-ghidha-2.js';
 import eveilT2tan from './lessons/eveil-t2-tanaffus.js';
 import eveilT2taqa from './lessons/eveil-t2-taqa.js';
+import eveilT2takathur from './lessons/eveil-t2-takathur.js';
 import mathT2jadwal from './lessons/math-t2-jadwal.js';
 import mathT2tables from './lessons/math-t2-tables.js';
 import mathT2hiyal from './lessons/math-t2-hiyal.js';
@@ -93,7 +94,7 @@ export const LESSONS = [
     objectives: { fr: ['Comprendre le sens de la multiplication', 'Connaître les tables de 0 à 10', 'Calculer vite de tête'], ar: ['فَهْمُ مَعْنَى الضَّرْبِ', 'حِفْظُ جَدَاوِلِ الضَّرْبِ مِنْ 0 إِلَى 10', 'الْحِسَابُ الذِّهْنِيُّ بِسُرْعَةٍ'] }
   },
   mathT2tables, mathT2hiyal, mathT2tafkir, mathT2arqam, mathT2atwal, doubles, mathT2jadwal, mathT2mud, mathT2nuqud, mathT2saa,
-  eveilT2gh1, eveilT2gh2, eveilT2tan, eveilT2taqa,
+  eveilT2gh1, eveilT2gh2, eveilT2tan, eveilT2taqa, eveilT2takathur,
   islamT2salat, islamT2akhlaq, islamT2quran, lughaHamza, lughaMarsam, lughaImla, lughaRasid, lughaWasf, lughaIntaj, lughaMadi, lughaZaman, lughaMudari, arabeIntajMatar, arabeIntajFusul,
   francaisU3h1, francaisU3h2, francaisU3h3, francaisU3h4, francaisU3exCorps, francaisU3exToil, francaisU3exSens, francaisU3exBouge, francaisU3exAmis, francaisU3exPoss, francaisU3exTemps, francaisU3exSons, francaisU3exRev, francaisU3jeux, francaisU4h1, francaisU4h2, francaisU4h3, francaisU4h4, francaisU4h5, francaisU4exRepas, francaisU4exAssiette, francaisU4exDu, francaisU4exJournee, francaisU4jeux, arabeRaiHakam, francaisU3, francaisU3sons, francaisU3corps,
   ...(PUBLIC_SITE ? [] : francaisVideos),
