@@ -64,6 +64,8 @@ import lughaWasf from './lessons/arabe-lugha-wasf.js';
 import lughaIntaj from './lessons/arabe-lugha-intaj.js';
 import mathT2mud from './lessons/math-t2-mudallaat.js';
 import mathT2nuqud from './lessons/math-t2-nuqud.js';
+import mathT2mukhattat from './lessons/math-t2-mukhattat.js';
+import mathT2mukhattat2 from './lessons/math-t2-mukhattat-2.js';
 import mathT2saa from './lessons/math-t2-saa.js';
 import islamT2salat from './lessons/islam-t2-salat.js';
 import islamT2akhlaq from './lessons/islam-t2-akhlaq.js';
@@ -94,7 +96,7 @@ export const LESSONS = [
     title: { fr: 'La multiplication de 0 à 10', ar: 'الضَّرْبُ مِنْ 0 إِلَى 10' },
     objectives: { fr: ['Comprendre le sens de la multiplication', 'Connaître les tables de 0 à 10', 'Calculer vite de tête'], ar: ['فَهْمُ مَعْنَى الضَّرْبِ', 'حِفْظُ جَدَاوِلِ الضَّرْبِ مِنْ 0 إِلَى 10', 'الْحِسَابُ الذِّهْنِيُّ بِسُرْعَةٍ'] }
   },
-  mathT2tables, mathT2hiyal, mathT2tafkir, mathT2arqam, mathT2atwal, doubles, mathT2jadwal, mathT2mud, mathT2nuqud, mathT2saa,
+  mathT2tables, mathT2hiyal, mathT2tafkir, mathT2arqam, mathT2atwal, doubles, mathT2jadwal, mathT2mud, mathT2nuqud, mathT2mukhattat, mathT2mukhattat2, mathT2saa,
   eveilT2gh1, eveilT2gh2, eveilT2tan, eveilT2taqa, eveilT2takathur, eveilT2takathur2,
   islamT2salat, islamT2akhlaq, islamT2quran, lughaHamza, lughaMarsam, lughaImla, lughaRasid, lughaWasf, lughaIntaj, lughaMadi, lughaZaman, lughaMudari, arabeIntajMatar, arabeIntajFusul,
   francaisU3h1, francaisU3h2, francaisU3h3, francaisU3h4, francaisU3exCorps, francaisU3exToil, francaisU3exSens, francaisU3exBouge, francaisU3exAmis, francaisU3exPoss, francaisU3exTemps, francaisU3exSons, francaisU3exRev, francaisU3jeux, francaisU4h1, francaisU4h2, francaisU4h3, francaisU4h4, francaisU4h5, francaisU4exRepas, francaisU4exAssiette, francaisU4exDu, francaisU4exJournee, francaisU4jeux, arabeRaiHakam, francaisU3, francaisU3sons, francaisU3corps,

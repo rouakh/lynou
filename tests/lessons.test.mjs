@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { LESSONS, UNITS, subjectById } from '../data/curriculum.js';
 import { SCENES } from '../js/body.js';
 import { addMinutes } from '../js/time.js';
-const TYPES = ['histoire', 'cartes', 'touche', 'attrape', 'texte', 'qcm', 'vf', 'relier', 'paires', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'trou', 'ecris', 'bulles', 'assiette', 'nombre', 'caisse', 'etapes', 'hiwar', 'mushkil', 'sudoku', 'manazil', 'asabi', 'tasrif', 'hamza', 'balalin', 'marsam', 'mashhad', 'hadhn', 'usra'];
+const TYPES = ['histoire', 'cartes', 'touche', 'attrape', 'texte', 'qcm', 'vf', 'relier', 'paires', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'trou', 'ecris', 'bulles', 'assiette', 'nombre', 'caisse', 'etapes', 'hiwar', 'mushkil', 'sudoku', 'manazil', 'asabi', 'tasrif', 'hamza', 'balalin', 'marsam', 'mashhad', 'hadhn', 'usra', 'mukhattat', 'rasm', 'wadiya'];
 let n = 0;
 for (const l of LESSONS.filter(l => l.kind === 'generic')) {
   assert.ok(l.id && l.trimester && l.subject && l.title, l.id);
@@ -34,6 +34,14 @@ for (const l of LESSONS.filter(l => l.kind === 'generic')) {
     if (a.type === 'touche') a.items.forEach(it => assert.ok(SCENES[a.scene || 'corps'].parts[it.p], `${w}: ${it.p}`));
     if (a.type === 'cartes') a.items.forEach(it => assert.ok(it.t && (it.img || SCENES.toilette.parts[it.part]), `${w}: ${it.t}`));
     if (a.type === 'histoire') { assert.ok(a.pages.length >= 2, w); a.pages.forEach((p, k) => assert.ok(p.text && p.text.trim(), `${w} page ${k + 1}`)); }
+    if (a.type === 'wadiya') a.items.forEach(it => {
+      it.bars.forEach(b => assert.equal(b.parts.reduce((s, x) => s + x.v, 0), b.v, `${w}: ${b.t}`));
+      const known = new Set(it.bars.flatMap(b => [b, ...b.parts]).filter(x => x.on));
+      it.steps.forEach(s => { const list = s.ops || s.choices; assert.equal(new Set(list).size, list.length, s.q); (s.show || []).forEach(k => { const [b, x] = k.split('.'); const c = x === 'w' ? it.bars[b] : it.bars[b].parts[x]; assert.ok(!c.on, `${s.q} déjà connu`); assert.equal(c.v, s.n ?? Number(s.choices[0]), `${w}: ${s.q}`); known.add(c); }); });
+      it.bars.forEach(b => [b, ...b.parts].forEach(x => assert.ok(known.has(x), `${w}: « ${x.t} » jamais rempli`)));
+    });
+    if (a.type === 'rasm') a.items.forEach(it => { const vs = [it.whole, ...it.parts].map(x => x.v ?? it.n); assert.equal(vs[0], vs.slice(1).reduce((s, v) => s + v, 0), `${w}: ${it.text}`); });
+    if (a.type === 'mukhattat') a.items.forEach(it => { assert.equal(it.segs.reduce((s, x) => s + x.v, 0), it.have, w); it.steps.forEach(st => assert.ok(st.n != null ? st.n > 0 : st.choices.includes(st.answer) && new Set(st.choices).size === st.choices.length, `${w}: ${st.q}`)); });
     if (a.type === 'hadhn') a.items.forEach(it => assert.ok(it.days > 0 && it.days <= 28 && it.explain.includes(String(it.days)), w));
     if (a.type === 'usra') a.items.forEach(it => assert.equal(new Set([it.m, it.f, it.y, ...(it.extra || [])]).size, 3 + (it.extra || []).length, w));
     if (a.type === 'mushkil') a.items.forEach(it => it.steps.forEach(st => assert.ok(st.choices.map(String).includes(String(st.answer)), `${w}: ${st.q}`)));

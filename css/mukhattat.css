@@ -1,0 +1,29 @@
+/* حلّ المسألة بالمخطط (js/bar.js, js/types-mukhattat.js) */
+.barm{width:100%;font-size:16px;line-height:1.35;letter-spacing:0}
+.bbar{display:flex;border:3px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff}
+.bs{display:grid;justify-items:center;align-content:center;gap:1px;padding:5px 1px;min-height:84px;background:repeating-linear-gradient(45deg,#fff 0 7px,#F1F4FA 7px 14px);border-inline-start:2px solid var(--ink);transition:background .4s}
+.bs:first-child{border-inline-start:0}.bs.on{background:var(--c)}
+.bs i{font-style:normal;font-size:24px;line-height:1.1}.bs small{font-size:13px;font-weight:700;color:var(--ink);text-align:center}.bs b{font-size:18px;color:var(--red)}.bs.on b{color:var(--ink)}
+.bs.cur{box-shadow:inset 0 0 0 4px var(--orange);animation:bcur 1s infinite alternate}@keyframes bcur{to{box-shadow:inset 0 0 0 4px var(--sun)}}
+.bw{text-align:center}.bl{font-weight:700}.bl b{font-size:19px;color:var(--blue-d)}
+.br{display:block;height:9px;margin:3px 2px;border:3px solid var(--soft);border-top:0;border-radius:0 0 8px 8px}.br.up{border-top:3px solid var(--soft);border-bottom:0;border-radius:8px 8px 0 0}
+.bbot{display:flex;text-align:center;font-size:15px}
+.scene .sem:has(.barm){font-size:16px;letter-spacing:0;width:100%;padding:12px 10px}
+.ptab{display:flex;gap:6px}.ptab span{flex:1;display:grid;justify-items:center;background:var(--bg);border-radius:12px;padding:6px 2px}.ptab i{font-style:normal;font-size:26px;line-height:1.15}.ptab small{font-size:14px;font-weight:700;color:var(--soft);text-align:center}.ptab b{font-size:18px}
+.mdone{list-style:none;margin:0;padding:0;display:grid;gap:5px}.mdone li{background:var(--green-l);color:#105C33;border-radius:10px;padding:5px 12px;font-weight:700;font-size:17px}
+.mhint{margin:0;background:#FFF8DF;border-radius:12px;padding:8px 12px;font-size:18px;font-weight:700}
+/* أرسم المخطط بنفسي */
+.rz{display:grid;gap:6px}
+.rzone{font:inherit;color:inherit;width:100%;min-height:74px;border:3px dashed #8296B8;border-radius:14px;background:#F6F9FE;padding:4px;display:grid;align-content:center;justify-items:center;cursor:pointer}
+.rzone>small{font-size:16px;font-weight:800;color:var(--soft)}
+.rparts{display:flex;gap:4px;width:100%}
+.rin{flex:1;width:100%;display:grid;justify-items:center;align-content:center;min-height:62px;background:var(--c);border:3px solid var(--ink);border-radius:10px;padding:3px;text-align:center}
+.rin small{font-size:14px;font-weight:700;line-height:1.25}.rin b{font-size:22px;line-height:1.2}.rin.unk{background:#fff;border-style:dashed}.rin.unk b{color:var(--red)}
+.rcards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rcard{display:grid;justify-items:center;align-content:center;background:var(--sun);border-radius:14px;padding:8px 6px;min-height:76px;box-shadow:0 4px 0 #D9A800;border:3px solid transparent}
+.rcard small{font-size:16px;font-weight:700;line-height:1.3}.rcard b{font-size:24px;line-height:1.2}.rcard.sel{border-color:var(--blue);background:#FFE68A}.rcard.ko{animation:shake .35s}
+/* الوضعيّات */
+.wb{width:100%}.wb .bs{min-height:62px}.wb .bs small{font-size:14px;line-height:1.2}.wcur{background:var(--sun);border-radius:8px;padding:0 8px}
+.wnum{margin:0;text-align:center;font-weight:800;color:var(--blue-d);font-size:17px}
+.mini text{letter-spacing:0;font-family:var(--font)}.choices.pics:has(.mini){grid-template-columns:1fr}.choices .choice.picch:has(.mini) svg{width:min(100%,250px);max-height:none}
+.barm .bs small{font-size:12.5px;letter-spacing:-.2px}
