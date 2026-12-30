@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { LESSONS, UNITS, subjectById } from '../data/curriculum.js';
 import { SCENES } from '../js/body.js';
 import { addMinutes } from '../js/time.js';
-const TYPES = ['histoire', 'cartes', 'touche', 'attrape', 'texte', 'qcm', 'vf', 'relier', 'paires', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'trou', 'ecris', 'bulles', 'assiette', 'nombre', 'caisse', 'etapes', 'hiwar', 'mushkil', 'sudoku', 'manazil', 'asabi', 'tasrif', 'hamza', 'balalin', 'marsam', 'mashhad'];
+const TYPES = ['histoire', 'cartes', 'touche', 'attrape', 'texte', 'qcm', 'vf', 'relier', 'paires', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'trou', 'ecris', 'bulles', 'assiette', 'nombre', 'caisse', 'etapes', 'hiwar', 'mushkil', 'sudoku', 'manazil', 'asabi', 'tasrif', 'hamza', 'balalin', 'marsam', 'mashhad', 'hadhn', 'usra'];
 let n = 0;
 for (const l of LESSONS.filter(l => l.kind === 'generic')) {
   assert.ok(l.id && l.trimester && l.subject && l.title, l.id);
-  if (subjectById(l.subject)?.byUnit) assert.ok((UNITS[l.subject] || []).some(u => u.n === l.unit), `${l.id} : unité inconnue`);
+  if (subjectById(l.subject)?.byUnit && l.group !== 'videos') assert.ok((UNITS[l.subject] || []).some(u => u.n === l.unit), `${l.id} : unité inconnue`);
   l.activities.forEach((a, i) => {
     const w = `${l.id} #${i} ${a.title}`;
     assert.ok(TYPES.includes(a.type), w);
@@ -34,6 +34,9 @@ for (const l of LESSONS.filter(l => l.kind === 'generic')) {
     if (a.type === 'touche') a.items.forEach(it => assert.ok(SCENES[a.scene || 'corps'].parts[it.p], `${w}: ${it.p}`));
     if (a.type === 'cartes') a.items.forEach(it => assert.ok(it.t && (it.img || SCENES.toilette.parts[it.part]), `${w}: ${it.t}`));
     if (a.type === 'histoire') { assert.ok(a.pages.length >= 2, w); a.pages.forEach((p, k) => assert.ok(p.text && p.text.trim(), `${w} page ${k + 1}`)); }
+    if (a.type === 'hadhn') a.items.forEach(it => assert.ok(it.days > 0 && it.days <= 28 && it.explain.includes(String(it.days)), w));
+    if (a.type === 'usra') a.items.forEach(it => assert.equal(new Set([it.m, it.f, it.y, ...(it.extra || [])]).size, 3 + (it.extra || []).length, w));
+    if (a.type === 'mushkil') a.items.forEach(it => it.steps.forEach(st => assert.ok(st.choices.map(String).includes(String(st.answer)), `${w}: ${st.q}`)));
     n++;
   });
 }

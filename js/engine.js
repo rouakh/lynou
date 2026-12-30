@@ -12,6 +12,7 @@ import { clockSVG, clockSetter, digitalSetter, digitalHTML, words12, words24, re
 import { dragDrop } from './ui.js';
 import { PLUS, plusTypes } from './types-plus.js';
 import { LUGHA, lughaTypes } from './types-lugha.js';
+import { HAYAWAN, hayawanTypes } from './types-hayawan.js';
 import { SCENES, toiletteIcon } from './body.js';
 import { startReading, score as readScore, displayWords, canRecord, canCheck } from './reading.js';
 
@@ -37,8 +38,8 @@ const imgH = (x) => !x ? '' : String(x).trim().startsWith('<svg') ? x : esc(x);
 const cell = (x) => isPic(x) ? pic(x.img, 'pic sm') + `<span class="sr">${esc(x.label || '')}</span>` : esc(L(x));
 const plain = (x) => isPic(x) ? (x.label || '') : L(x);
 
-export const TYPE_ICON = { qcm: 'quiz', vf: 'quiz', relier: 'link', oral: 'mic', paires: 'cards', ordre: 'holes', texte: 'discover', histoire: 'book', revoir: 'repeat', tri: 'sort', dakhil: 'odd', horloge: 'clock', touche: 'odd', cartes: 'cards', attrape: 'quiz', trou: 'holes', ecris: 'holes', bulles: 'quiz', assiette: 'sort', mushkil: 'chat', sudoku: 'grid', manazil: 'sort', asabi: 'hand', tasrif: 'puzzle', hamza: 'puzzle', balalin: 'quiz', marsam: 'sort', mashhad: 'discover' };
-export const SERIES = ['qcm', 'vf', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'touche', 'attrape', 'trou', 'ecris', 'bulles', 'assiette', 'nombre', 'caisse', 'etapes', ...PLUS, ...LUGHA];
+export const TYPE_ICON = { qcm: 'quiz', vf: 'quiz', relier: 'link', oral: 'mic', paires: 'cards', ordre: 'holes', texte: 'discover', histoire: 'book', revoir: 'repeat', tri: 'sort', dakhil: 'odd', horloge: 'clock', touche: 'odd', cartes: 'cards', attrape: 'quiz', trou: 'holes', ecris: 'holes', bulles: 'quiz', assiette: 'sort', mushkil: 'chat', sudoku: 'grid', manazil: 'sort', asabi: 'hand', tasrif: 'puzzle', hamza: 'puzzle', balalin: 'quiz', marsam: 'sort', mashhad: 'discover', hadhn: 'clock', usra: 'puzzle' };
+export const SERIES = ['qcm', 'vf', 'oral', 'ordre', 'tri', 'dakhil', 'horloge', 'touche', 'attrape', 'trou', 'ecris', 'bulles', 'assiette', 'nombre', 'caisse', 'etapes', ...PLUS, ...LUGHA, ...HAYAWAN];
 
 export function missedOf(lessonId) { return (S().missed && S().missed[lessonId]) || []; }
 
@@ -484,7 +485,7 @@ export function run(lesson, idx, el, ctx) {
     sync();
   };
 
-  Object.assign(R, plusTypes(el), lughaTypes(el));
+  Object.assign(R, plusTypes(el), lughaTypes(el), hayawanTypes(el));
 
   function series(list) {
     let i = 0, score = 0;

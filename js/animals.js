@@ -14,7 +14,12 @@ const henBody = p('M150 104 Q196 58 192 112 Q184 146 146 142Z', '#EBC48E') + p('
   + `<circle cx="50" cy="38" r="10" fill="#E5394F"/><circle cx="64" cy="31" r="11" fill="#E5394F"/><circle cx="78" cy="38" r="9" fill="#E5394F"/>` + p('M36 40 Q64 24 92 48 Q88 60 64 52 Q44 50 36 60Z', '#FFF3DC')
   + ell(42, 100, 7, 12, '#E5394F') + p('M36 70 L12 80 L36 92Z', '#FFA12B') + eye(56, 72, 6) + blush(66, 88) + p('M90 108 Q140 96 146 124 Q136 152 104 146 Q84 136 90 108Z', '#EBC48E');
 
+const lionHead = ell(52, 62, 16, 16, '#E3A052') + ell(148, 62, 16, 16, '#E3A052') + ell(52, 63, 8, 8, '#FFD9B0') + ell(148, 63, 8, 8, '#FFD9B0') + ell(100, 104, 56, 54, '#F2B866') + ell(100, 128, 30, 22, '#FFE9C9') + p('M88 110 H112 L100 124Z', '#7A4A2B') + l('M100 124 V132 M100 132 Q90 142 80 134 M100 132 Q110 142 120 134', '#7A4A2B', 4) + eye(78, 94, 8) + eye(122, 94, 8) + blush(62, 116) + blush(138, 116);
+const mane = Array.from({ length: 12 }, (_, k) => `<circle cx="${(100 + 62 * Math.cos(k * Math.PI / 6)).toFixed(1)}" cy="${(102 + 62 * Math.sin(k * Math.PI / 6)).toFixed(1)}" r="25" fill="#A8602B"/>`).join('');
+
 const D = {
+  lion: () => mane + lionHead,
+  lioness: () => lionHead,
   egg: () => egg(100, 108, 1.9),
   hen: () => l('M92 168 V188 M80 192 H100 M120 168 V188 M108 192 H128', '#FFA12B', 6) + henBody,
   henNest: () => nestBack + egg(52, 156, 0.62) + egg(152, 158, 0.62) + `<g transform="translate(6 -8)">${henBody}</g>` + nestFront,

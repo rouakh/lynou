@@ -9,6 +9,8 @@ import { clockSVG, digitalHTML, readChoices, wordChoices, words12, words24 } fro
 import { toiletteIcon } from './body.js';
 import { pic, isPic, checkSentence } from './engine.js';
 import { update } from './srs.js';
+import { animal } from './animals.js';
+import { days } from './types-hayawan.js';
 
 const G = {
   fr: {
@@ -138,6 +140,8 @@ export function buildPool(lesson) {
     if (a.type === 'marsam') each((it) => it.steps.forEach(([p, f]) => { const c = shuffle([f, ...shuffle(it.steps.map(s => s[1]).filter(x => x !== f)).slice(0, 2)]); add({ q: `«${it.verb}» مَعَ «${p}»: ___`, choices: c, ans: c.indexOf(f), explain: `${p} ${f}` }, a, ai, null); }));
     if (a.type === 'mashhad') each((it) => it.steps.forEach(s => add({ q: s.q, choices: s.choices, ans: s.choices.indexOf(s.answer), explain: s.why }, a, ai, null)));
     if (a.type === 'hiwar') a.steps.forEach(st => { if (st.answer) add({ q: L(st.q), choices: st.choices, ans: st.choices.findIndex(c => L(c) === L(st.answer)), explain: L(st.why) }, a, ai, null); });
+    if (a.type === 'hadhn') each((it, ii) => { const c = shuffle(a.items.map(x => x.days)); add({ q: `كَمْ يَوْمًا تَحْضُنُ ${it.name} بَيْضَهَا؟`, img: animal(it.bird), choices: c.map(days), ans: c.indexOf(it.days), explain: it.explain }, a, ai, ii); });
+    if (a.type === 'usra') each((it) => [1, 2].forEach(k => { const w = [it.m, it.f, it.y][k], c = shuffle([it.m, it.f, it.y]); add({ q: `${it.fam}: مَا اسْمُ ${k === 1 ? 'الْأُنْثَى' : 'الصَّغِيرِ'}؟`, img: it.img, choices: c, ans: c.indexOf(w), explain: it.explain }, a, ai, null); }));
     if (a.type === 'relier' || a.type === 'paires') pairQuestions(a.pairs).forEach(o => add(o, a, ai, null));
   });
   // Les cartes de vocabulaire ne servent que si la leçon a peu de questions.
